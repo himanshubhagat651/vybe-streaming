@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   Search,
@@ -22,6 +23,7 @@ import {
   Check,
   ChevronDown,
   Sparkles,
+  Dices,
 } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
@@ -31,6 +33,11 @@ import { MediaItem, SupportedLanguage } from "@/lib/types";
 import { ALL_GENRES } from "@/lib/genres";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { cn } from "@/lib/utils";
+
+const SurpriseMeModal = dynamic(
+  () => import("@/components/media/SurpriseMeModal").then((m) => m.SurpriseMeModal),
+  { ssr: false }
+);
 
 interface NavbarProps {
   onToggleSidebar?: () => void;
@@ -59,6 +66,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
   const [isGenreOpen, setIsGenreOpen] = useState(false);
   const [isSearchOpenMobile, setIsSearchOpenMobile] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isSurpriseOpen, setIsSurpriseOpen] = useState(false);
 
   const profileRef = useRef<HTMLDivElement>(null);
   const genreDropdownRef = useRef<HTMLDivElement>(null);
@@ -436,6 +444,18 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
             {isSearchOpenMobile ? <X className="w-5 h-5" /> : <Search className="w-5 h-5" />}
           </button>
 
+          {/* IMDb Surprise Me Button (Responsive: Icon on mobile, Pill on tablet/desktop) */}
+          <button
+            type="button"
+            onClick={() => setIsSurpriseOpen(true)}
+            title="Surprise Me (IMDb Top Recommendations)"
+            aria-label="Surprise Me"
+            className="flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-xl sm:rounded-full bg-brand-600/15 hover:bg-brand-600/25 text-brand-300 border border-brand-500/30 text-xs font-semibold transition-colors"
+          >
+            <Dices className="w-4 h-4 text-amber-400 shrink-0" />
+            <span className="hidden lg:inline">Surprise Me</span>
+          </button>
+
           {/* Theme Switcher Toggle */}
           <button
             onClick={() => {
@@ -699,6 +719,13 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
             </div>
           )}
         </div>
+      )}
+
+      {isSurpriseOpen && (
+        <SurpriseMeModal
+          isOpen={isSurpriseOpen}
+          onClose={() => setIsSurpriseOpen(false)}
+        />
       )}
     </header>
   );

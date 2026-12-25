@@ -1,0 +1,474 @@
+"use client";
+
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import Link from "next/link";
+import {
+  Dices,
+  Play,
+  Star,
+  Bookmark,
+  Check,
+  RefreshCw,
+  X,
+  Sparkles,
+  Film,
+  Tv,
+  Globe,
+  Award,
+  Loader2,
+} from "lucide-react";
+import { MediaItem } from "@/lib/types";
+import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { SmartImage } from "@/components/ui/SmartImage";
+import { useUserData } from "@/context/UserDataContext";
+
+export interface SurpriseRecommendation extends MediaItem {
+  countryLabel?: string;
+}
+
+interface SurpriseMeModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+type SurpriseType = "all" | "movie" | "tv";
+type SurpriseScope = "world" | "india" | "asian" | "hollywood";
+
+const SCOPE_OPTIONS: { id: SurpriseScope; label: string }[] = [
+  { id: "world", label: "🌍 Worldwide IMDb" },
+  { id: "india", label: "🇮🇳 Indian Cinema" },
+  { id: "asian", label: "🌏 Asian & Anime" },
+  { id: "hollywood", label: "🇺🇸 Hollywood" },
+];
+
+const GENRE_OPTIONS = [
+  { id: "all", label: "All Genres" },
+  { id: "action", label: "Action" },
+  { id: "sci-fi", label: "Sci-Fi" },
+  { id: "thriller", label: "Thriller" },
+  { id: "crime", label: "Crime" },
+  { id: "drama", label: "Drama" },
+  { id: "comedy", label: "Comedy" },
+  { id: "horror", label: "Horror" },
+  { id: "romance", label: "Romance" },
+  { id: "animation", label: "Animation" },
+];
+
+export function SurpriseMeModal({ isOpen, onClose }: SurpriseMeModalProps) {
+  const { isInWatchlist, addToWatchlist, removeFromWatchlist } = useUserData();
+
+  const [mediaType, setMediaType] = useState<SurpriseType>("all");
+  const [scope, setScope] = useState<SurpriseScope>("world");
+  const [genre, setGenre] = useState<string>("all");
+  const [eliteOnly, setEliteOnly] = useState<boolean>(false);
+
+  const [queue, setQueue] = useState<SurpriseRecommendation[]>([]);
+  const [activeIndex, setActiveIndex] = useState<number>(0);
+  const [poolCount, setPoolCount] = useState<number>(0);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const seenIdsRef = useRef<Set<string>>(new Set());
+
+  const fetchBatch = useCallback(
+    async (
+      targetType: SurpriseType,
+      targetScope: SurpriseScope,
+      targetGenre: string,
+      onlyElite: boolean
+    ) => {
+      setIsLoading(true);
+      setErrorMsg(null);
+      try {
+        const params = new URLSearchParams({
+          type: targetType,
+          scope: targetScope,
+          genre: targetGenre,
+          minRating: onlyElite ? "8.0" : "7.5",
+        });
+        const res = await fetch(`/api/metadata/surprise?${params.toString()}`);
+        if (!res.ok) throw new Error("Could not load IMDb recommendations");
+        const data = await res.json();
+        const freshList: SurpriseRecommendation[] = Array.isArray(data?.results) ? data.results : [];
+
+        // Prioritize titles not shown yet in this session
+        const unseen = freshList.filter((item) => !seenIdsRef.current.has(item.id));
+        const ordered = unseen.length > 0 ? unseen : freshList;
+
+        if (ordered.length > 0) {
+          seenIdsRef.current.add(ordered[0].id);
+        }
+
+        setQueue(ordered);
+        setActiveIndex(0);
+        setPoolCount(Number(data?.poolCount || ordered.length));
+      } catch (err: any) {
+        setErrorMsg(err?.message || "Failed to load recommendations.");
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (!isOpen) {
+      document.body.style.overflow = "auto";
+      return;
+    }
+    document.body.style.overflow = "hidden";
+    fetchBatch(mediaType, scope, genre, eliteOnly);
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "auto";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [isOpen, mediaType, scope, genre, eliteOnly, fetchBatch, onClose]);
+
+  if (!isOpen) return null;
+
+  const activeItem = queue[activeIndex] || null;
+  const alternatives = queue.filter((_, idx) => idx !== activeIndex);
+  const altStart = Math.min(activeIndex, Math.max(0, alternatives.length - 3));
+  const nextThree = alternatives.slice(altStart, altStart + 3);
+
+  const handleNextPick = () => {
+    if (isLoading) return;
+    const nextIdx = activeIndex + 1;
+    if (nextIdx < queue.length) {
+      seenIdsRef.current.add(queue[nextIdx].id);
+      setActiveIndex(nextIdx);
+    } else {
+      fetchBatch(mediaType, scope, genre, eliteOnly);
+    }
+  };
+
+  const handleSelectDirect = (item: SurpriseRecommendation) => {
+    const idx = queue.findIndex((q) => q.id === item.id);
+    if (idx !== -1) {
+      seenIdsRef.current.add(item.id);
+      setActiveIndex(idx);
+    }
+  };
+
+  const isBookmarked = activeItem ? isInWatchlist(activeItem.tmdbId, activeItem.type) : false;
+
+  const toggleWatchlist = async () => {
+    if (!activeItem) return;
+    if (isBookmarked) {
+      await removeFromWatchlist(activeItem.tmdbId, activeItem.type);
+    } else {
+      await addToWatchlist({
+        tmdbId: activeItem.tmdbId,
+        mediaType: activeItem.type,
+        title: activeItem.title,
+        posterPath: activeItem.posterUrl,
+        backdropPath: activeItem.backdropUrl,
+        voteAverage: activeItem.rating,
+        releaseYear: activeItem.releaseYear,
+      });
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90"
+      onClick={onClose}
+    >
+      <div
+        className="relative w-full max-w-2xl bg-surface border border-surface-border rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Top Accent Strip */}
+        <div className="h-1 w-full bg-gradient-to-r from-brand-500 via-amber-400 to-indigo-500 shrink-0" />
+
+        {/* Header */}
+        <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between border-b border-surface-border bg-surface-hover/40 shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-brand-600 flex items-center justify-center text-white shadow-md">
+              <Dices className={`w-5 h-5 ${isLoading ? "animate-spin" : ""}`} />
+            </div>
+            <div>
+              <h2 className="font-black text-foreground text-base sm:text-lg flex items-center gap-1.5">
+                <span>IMDb Surprise Recommender</span>
+                <Sparkles className="w-4 h-4 text-amber-400" />
+              </h2>
+              <p className="text-[11px] text-foreground-muted">
+                {poolCount > 0
+                  ? `Curated from ${poolCount} top IMDb-rated global picks`
+                  : "Discover critically acclaimed cinema worldwide"}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close Surprise Me modal"
+            className="p-2 rounded-xl text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Filter Bar */}
+        <div className="px-4 sm:px-5 py-3 border-b border-surface-border/70 bg-background/50 space-y-2.5 shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Media Type */}
+            <div className="inline-flex items-center p-0.5 rounded-xl bg-surface border border-surface-border text-[11px]">
+              {(
+                [
+                  { id: "all", label: "All" },
+                  { id: "movie", label: "Movies" },
+                  { id: "tv", label: "Series" },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setMediaType(t.id)}
+                  className={`px-2.5 py-1 rounded-lg font-semibold transition-colors ${
+                    mediaType === t.id
+                      ? "bg-brand-600 text-white"
+                      : "text-foreground-muted hover:text-foreground"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Quality Filter Toggle */}
+            <button
+              type="button"
+              onClick={() => setEliteOnly((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-colors ${
+                eliteOnly
+                  ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
+                  : "bg-surface text-foreground-muted border-surface-border hover:text-foreground"
+              }`}
+            >
+              <Award className="w-3.5 h-3.5 text-amber-400" />
+              <span>{eliteOnly ? "IMDb 8.0+ Masterpieces" : "IMDb 7.5+ Acclaimed"}</span>
+            </button>
+          </div>
+
+          {/* Worldwide Scope & Genre Row */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {SCOPE_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setScope(opt.id)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                  scope === opt.id
+                    ? "bg-brand-600/20 text-brand-300 border-brand-500/50"
+                    : "bg-surface text-foreground-muted border-surface-border hover:text-foreground"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+
+            <select
+              value={genre}
+              onChange={(e) => setGenre(e.target.value)}
+              aria-label="Filter surprise recommendations by genre"
+              className="ml-auto h-7 px-2 rounded-lg text-[11px] font-semibold bg-surface border border-surface-border text-foreground focus:outline-none focus:ring-1 focus:ring-brand-500"
+            >
+              {GENRE_OPTIONS.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Scrollable Recommendation Showcase */}
+        <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
+          {isLoading ? (
+            <div className="py-14 flex flex-col items-center justify-center space-y-3">
+              <Loader2 className="w-8 h-8 text-amber-400 animate-spin" />
+              <p className="text-xs font-medium text-foreground-muted">
+                Scanning top-rated IMDb catalog worldwide...
+              </p>
+            </div>
+          ) : errorMsg ? (
+            <div className="py-10 text-center space-y-3">
+              <p className="text-sm text-rose-400">{errorMsg}</p>
+              <Button size="sm" variant="outline" onClick={() => fetchBatch(mediaType, scope, genre, eliteOnly)}>
+                Try Again
+              </Button>
+            </div>
+          ) : activeItem ? (
+            <>
+              <div className="flex flex-col sm:flex-row gap-4 sm:gap-5 items-center sm:items-start">
+                {/* Crisp Poster */}
+                <Link
+                  href={`/watch/${activeItem.type}/${activeItem.tmdbId}`}
+                  onClick={onClose}
+                  className="w-36 sm:w-44 aspect-poster rounded-2xl overflow-hidden shadow-xl border border-surface-border shrink-0 bg-surface-hover block"
+                >
+                  <SmartImage
+                    posterUrl={activeItem.posterUrl}
+                    backdropUrl={activeItem.backdropUrl}
+                    alt={activeItem.title}
+                    priority={true}
+                    className="w-full h-full object-cover"
+                  />
+                </Link>
+
+                {/* Metadata & Controls */}
+                <div className="flex-1 min-w-0 space-y-3 text-center sm:text-left">
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+                    <Badge variant="rating">
+                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                      IMDb {activeItem.rating.toFixed(1)}
+                    </Badge>
+                    <Badge variant="brand">
+                      {activeItem.type === "tv" ? (
+                        <span className="flex items-center gap-1">
+                          <Tv className="w-3 h-3" /> Series
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-1">
+                          <Film className="w-3 h-3" /> Movie
+                        </span>
+                      )}
+                    </Badge>
+                    {activeItem.countryLabel && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface-hover border border-surface-border text-foreground-muted">
+                        <Globe className="w-3 h-3 text-brand-400" />
+                        {activeItem.countryLabel}
+                      </span>
+                    )}
+                    {activeItem.releaseYear && (
+                      <span className="text-xs font-medium text-foreground-muted">
+                        {activeItem.releaseYear}
+                      </span>
+                    )}
+                  </div>
+
+                  <div>
+                    <h3 className="text-xl sm:text-2xl font-black text-foreground leading-tight">
+                      {activeItem.title}
+                    </h3>
+                    {activeItem.director && (
+                      <p className="text-xs text-brand-400 font-medium mt-0.5">
+                        Directed by {activeItem.director}
+                      </p>
+                    )}
+                  </div>
+
+                  <p className="text-xs sm:text-sm text-foreground-muted line-clamp-4 leading-relaxed">
+                    {activeItem.overview || "Highly rated on IMDb and ready to stream."}
+                  </p>
+
+                  {activeItem.genres && activeItem.genres.length > 0 && (
+                    <div className="flex flex-wrap justify-center sm:justify-start gap-1.5">
+                      {activeItem.genres.slice(0, 3).map((g) => (
+                        <span
+                          key={g}
+                          className="text-[11px] px-2 py-0.5 rounded-lg bg-surface-hover border border-surface-border text-foreground-muted font-medium"
+                        >
+                          {g}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Primary Action Row */}
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+                    <Link href={`/watch/${activeItem.type}/${activeItem.tmdbId}`} onClick={onClose}>
+                      <Button size="md" variant="primary" className="shadow-lg shadow-brand-600/25">
+                        <Play className="w-4 h-4 fill-current mr-1.5" />
+                        <span>Watch Now</span>
+                      </Button>
+                    </Link>
+
+                    <Button
+                      size="md"
+                      variant={isBookmarked ? "primary" : "secondary"}
+                      onClick={toggleWatchlist}
+                    >
+                      {isBookmarked ? (
+                        <>
+                          <Check className="w-4 h-4 mr-1.5" />
+                          <span>Saved</span>
+                        </>
+                      ) : (
+                        <>
+                          <Bookmark className="w-4 h-4 mr-1.5" />
+                          <span>Watchlist</span>
+                        </>
+                      )}
+                    </Button>
+
+                    <Button size="md" variant="outline" onClick={handleNextPick}>
+                      <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+                      <span>Next Pick</span>
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Alternative Picks */}
+              {nextThree.length > 0 && (
+                <div className="pt-3 border-t border-surface-border/70 space-y-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-foreground-muted block">
+                    More Top IMDb Picks Ready For You
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {nextThree.map((alt) => (
+                      <button
+                        key={alt.id}
+                        type="button"
+                        onClick={() => handleSelectDirect(alt)}
+                        className="flex items-center gap-2.5 p-2 rounded-xl bg-surface-hover/60 hover:bg-surface-hover border border-surface-border/70 text-left transition-colors"
+                      >
+                        <div className="w-9 h-13 rounded-lg overflow-hidden shrink-0 bg-black">
+                          <SmartImage
+                            posterUrl={alt.posterUrl}
+                            alt={alt.title}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-foreground truncate">{alt.title}</p>
+                          <p className="text-[10px] text-amber-400 font-semibold mt-0.5">
+                            ★ {alt.rating.toFixed(1)} • {alt.releaseYear || (alt.type === "tv" ? "Series" : "Movie")}
+                          </p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="py-10 text-center space-y-3">
+              <p className="text-sm text-foreground-muted">
+                No titles matched this exact filter combination.
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setGenre("all");
+                  setEliteOnly(false);
+                }}
+              >
+                Reset Filters
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
