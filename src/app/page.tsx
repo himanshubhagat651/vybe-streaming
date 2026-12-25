@@ -115,9 +115,9 @@ export default function HomePage() {
                 (selectedSubLang === "hi" && m.languageAvailable?.includes("hindi"))
               );
             }
-            res = fallback;
+            res = fallback.slice(0, 20);
           }
-          setRegionalItems(res);
+          setRegionalItems(res.slice(0, 24));
         }
       })
       .catch((err) => {
@@ -133,7 +133,7 @@ export default function HomePage() {
                 (selectedSubLang === "hi" && m.languageAvailable?.includes("hindi"))
               );
             }
-            setRegionalItems(fallback);
+            setRegionalItems(fallback.slice(0, 20));
           } else {
             setRegionalItems([]);
           }
@@ -186,11 +186,11 @@ export default function HomePage() {
       setAnimeList(animeData.results || []);
 
       const cinemaResults = (indianMoviesData?.results?.length ?? 0) > 0
-        ? indianMoviesData.results
-        : getAllIndianCinema();
+        ? indianMoviesData.results.slice(0, 24)
+        : getAllIndianCinema().slice(0, 24);
       const seriesResults = (indianTvData?.results?.length ?? 0) > 0
-        ? indianTvData.results
-        : getAllIndianSeries();
+        ? indianTvData.results.slice(0, 24)
+        : getAllIndianSeries().slice(0, 24);
       setIndianCinemaList(cinemaResults);
       setIndianSeriesList(seriesResults);
 
@@ -211,7 +211,7 @@ export default function HomePage() {
   }, []);
 
   return (
-    <div className="space-y-10 animate-fadeIn">
+    <div className="space-y-10">
       {/* Error State */}
       {error && (
         <div className="p-4 rounded-2xl bg-danger/10 border border-danger/30 text-xs text-danger flex items-center justify-between">
@@ -466,7 +466,7 @@ export default function HomePage() {
 
           {/* Regional Cinema & Shows Spotlight Tab Section */}
           <div className="space-y-4 pt-1">
-            <div className="rounded-3xl bg-surface/50 border border-surface-border/60 p-4 sm:p-5 backdrop-blur-sm space-y-4 shadow-sm">
+            <div className="rounded-3xl bg-surface/65 border border-surface-border/60 p-4 sm:p-5 space-y-4 shadow-sm">
               <RegionTabBar
                 selectedRegion={selectedRegion}
                 onSelectRegion={handleSelectRegion}
@@ -539,22 +539,24 @@ export default function HomePage() {
           <MediaRow
             title="🇮🇳 Desi Hits & Pan-Indian Cinema"
             subtitle="Blockbusters across Bollywood, Tollywood, Kollywood, Mollywood, Sandalwood & regional industries"
-            items={indianCinemaList.length > 0 ? indianCinemaList : getAllIndianCinema()}
+            items={indianCinemaList.length > 0 ? indianCinemaList : getAllIndianCinema().slice(0, 24)}
             viewAllHref="/browse?region=IN&type=movie"
             onOpenInfo={(item) => setSelectedMedia(item)}
           />
 
           {/* Dedicated South Indian Cinema Row (Tollywood, Kollywood, Mollywood, Sandalwood) */}
           {(() => {
-            const southMovies = (indianCinemaList.length > 0 ? indianCinemaList : getAllIndianCinema()).filter(
-              (m) =>
-                m.languageAvailable?.some((l) =>
-                  ["te", "ta", "ml", "kn", "telugu", "tamil", "malayalam", "kannada"].includes(l)
-                ) ||
-                ["579974", "587412", "937020", "949229", "1075794", "770906", "350312", "256040"].some((id) =>
-                  m.id.includes(id)
-                )
-            );
+            const southMovies = (indianCinemaList.length > 0 ? indianCinemaList : getAllIndianCinema())
+              .filter(
+                (m) =>
+                  m.languageAvailable?.some((l) =>
+                    ["te", "ta", "ml", "kn", "telugu", "tamil", "malayalam", "kannada"].includes(l)
+                  ) ||
+                  ["579974", "587412", "937020", "949229", "1075794", "770906", "350312", "256040"].some((id) =>
+                    m.id.includes(id)
+                  )
+              )
+              .slice(0, 20);
             if (southMovies.length === 0) return null;
             return (
               <MediaRow
@@ -571,7 +573,7 @@ export default function HomePage() {
           <MediaRow
             title="🇮🇳 Top Indian Web Series & OTT Hits"
             subtitle="Binge-worthy Indian crime thrillers, drama, and comedy series (Mirzapur, Sacred Games, The Family Man, Panchayat)"
-            items={indianSeriesList.length > 0 ? indianSeriesList : getAllIndianSeries()}
+            items={indianSeriesList.length > 0 ? indianSeriesList : getAllIndianSeries().slice(0, 24)}
             viewAllHref="/browse?region=IN&type=tv"
             onOpenInfo={(item) => setSelectedMedia(item)}
           />

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, memo } from "react";
 import Link from "next/link";
 import { Play, Star, Bookmark, Check, Info, Film, Tv, Heart } from "lucide-react";
 import { MediaItem } from "@/lib/types";
@@ -15,25 +15,78 @@ interface MediaCardProps {
   priority?: boolean;
 }
 
-export function MediaCard({ media, onOpenInfo }: MediaCardProps) {
+// Fast module-level lookup cache so cards don't hit localStorage synchronously on every mount
+let likedCache: Set<string> | null = null;
+
+function isTitleLiked(key: string): boolean {
+  if (typeof window === "undefined") return false;
+  if (!likedCache) {
+    likedCache = new Set<string>();
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("vybe_liked_") && localStorage.getItem(k) === "true") {
+          likedCache.add(k.replace("vybe_liked_", ""));
+        }
+      }
+    } catch {}
+  }
+  return likedCache.has(key);
+}
+
+function setTitleLiked(key: string, val: boolean) {
+  if (!likedCache) likedCache = new Set<string>();
+  if (val) likedCache.add(key);
+  else likedCache.delete(key);
+  try {
+    if (val) {
+      localStorage.setItem(`vybe_liked_${key}`, "true");
+    } else {
+      localStorage.removeItem(`vybe_liked_${key}`);
+    }
+  } catch {}
+}
+
+function getCardPosterUrl(url?: string | null): string {
+  if (!url) return "";
+  // Downsize TMDB poster w500 -> w342 for crisp card thumbnails with ~50% faster network & decode
+  if (url.includes("image.tmdb.org/t/p/w500/")) {
+    return url.replace("image.tmdb.org/t/p/w500/", "image.tmdb.org/t/p/w342/");
+  }
+  return url;
+}
+
+function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardProps) {
   const { isInWatchlist, addToWatchlist, removeFromWatchlist } = useUserData();
-  const [currentSrc, setCurrentSrc] = useState<string>(media.posterUrl || media.backdropUrl || "");
-  const [triedBackdrop, setTriedBackdrop] = useState(false);
-  const [imgError, setImgError] = useState(!media.posterUrl && !media.backdropUrl);
+
+  const initialPoster = getCardPosterUrl(media.posterUrl) || media.backdropUrl || "";
+  const [currentSrc, setCurrentSrc] = useState<string>(initialPoster);
+  const [fallbackStep, setFallbackStep] = useState<number>(0);
+  const [imgError, setImgError] = useState(!initialPoster);
   const [imgLoaded, setImgLoaded] = useState(false);
-  const [isLiked, setIsLiked] = useState(false);
+
+  const likeKey = `${media.type}_${media.tmdbId}`;
+  const [isLiked, setIsLiked] = useState<boolean>(false);
 
   useEffect(() => {
-    const initial = media.posterUrl || media.backdropUrl || "";
-    setCurrentSrc(initial);
-    setTriedBackdrop(false);
-    setImgError(!initial);
+    const nextInitial = getCardPosterUrl(media.posterUrl) || media.backdropUrl || "";
+    setCurrentSrc(nextInitial);
+    setFallbackStep(0);
+    setImgError(!nextInitial);
     setImgLoaded(false);
   }, [media.posterUrl, media.backdropUrl]);
 
+  useEffect(() => {
+    setIsLiked(isTitleLiked(likeKey));
+  }, [likeKey]);
+
   const handleImageError = () => {
-    if (!triedBackdrop && media.backdropUrl && media.backdropUrl !== currentSrc) {
-      setTriedBackdrop(true);
+    if (fallbackStep === 0 && media.posterUrl && media.posterUrl !== currentSrc) {
+      setFallbackStep(1);
+      setCurrentSrc(media.posterUrl);
+      setImgLoaded(false);
+    } else if (fallbackStep <= 1 && media.backdropUrl && media.backdropUrl !== currentSrc) {
+      setFallbackStep(2);
       setCurrentSrc(media.backdropUrl);
       setImgLoaded(false);
     } else {
@@ -41,27 +94,14 @@ export function MediaCard({ media, onOpenInfo }: MediaCardProps) {
     }
   };
 
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(`vybe_liked_${media.type}_${media.tmdbId}`);
-      if (stored === "true") setIsLiked(true);
-    } catch {}
-  }, [media.tmdbId, media.type]);
-
   const toggleLike = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     const next = !isLiked;
     setIsLiked(next);
-    try {
-      if (next) {
-        localStorage.setItem(`vybe_liked_${media.type}_${media.tmdbId}`, "true");
-        playHeart();
-      } else {
-        localStorage.removeItem(`vybe_liked_${media.type}_${media.tmdbId}`);
-        playPop();
-      }
-    } catch {}
+    setTitleLiked(likeKey, next);
+    if (next) playHeart();
+    else playPop();
   };
 
   const isBookmarked = isInWatchlist(media.tmdbId, media.type);
@@ -99,34 +139,25 @@ export function MediaCard({ media, onOpenInfo }: MediaCardProps) {
   const hasValidImage = Boolean(currentSrc) && !imgError;
 
   return (
-    <div className="group relative flex flex-col rounded-2xl overflow-hidden bg-surface border border-surface-border transition-all duration-300 ease-out hover:shadow-[0_22px_45px_-12px_rgba(0,0,0,0.85)] hover:border-brand-500/40 hover:-translate-y-2 active:scale-[0.98] select-none will-change-transform">
+    <div className="group relative flex flex-col rounded-2xl overflow-hidden bg-surface border border-surface-border transition-transform duration-200 ease-out md:hover:-translate-y-1.5 hover:border-brand-500/40 active:scale-[0.98] select-none card-contain shadow-sm">
       {/* Poster Image Container */}
       <Link href={watchUrl} className="relative aspect-poster w-full overflow-hidden bg-surface-hover block">
-        {/* Placeholder shimmer before load */}
-        {hasValidImage && !imgLoaded && (
-          <div className="absolute inset-0 shimmer bg-surface-hover" />
-        )}
-
         {hasValidImage ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
             src={currentSrc}
             alt={media.title}
-            loading="lazy"
+            loading={priority ? "eager" : "lazy"}
+            decoding="async"
             onLoad={() => setImgLoaded(true)}
             onError={handleImageError}
             className={cn(
-              "w-full h-full object-cover transition-all duration-500 ease-out group-hover:scale-105",
+              "w-full h-full object-cover transition-opacity duration-300 md:group-hover:scale-105 md:transition-transform md:duration-300",
               imgLoaded ? "opacity-100" : "opacity-0"
             )}
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-between p-4 text-center bg-gradient-to-br from-brand-950/70 via-surface to-background border-b border-surface-border/50 relative overflow-hidden select-none">
-            {/* Subtle atmospheric ambient glow */}
-            <div className="absolute -top-10 -right-10 w-28 h-28 bg-brand-500/15 rounded-full blur-2xl pointer-events-none" />
-            <div className="absolute -bottom-10 -left-10 w-28 h-28 bg-purple-500/15 rounded-full blur-2xl pointer-events-none" />
-
-            {/* Top tag */}
             <div className="w-full flex items-center justify-between z-10 pt-1">
               <span className="text-[10px] uppercase font-mono font-bold tracking-wider text-brand-400 px-2 py-0.5 rounded-full bg-brand-500/15 border border-brand-500/25">
                 {media.type === "tv" ? "TV Series" : "Cinema"}
@@ -136,9 +167,8 @@ export function MediaCard({ media, onOpenInfo }: MediaCardProps) {
               )}
             </div>
 
-            {/* Center Title and Icon */}
             <div className="my-auto flex flex-col items-center gap-2 max-w-[92%] z-10">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-brand-600/30 to-brand-400/20 text-brand-300 flex items-center justify-center shadow-lg border border-brand-500/25 group-hover:scale-110 transition-transform duration-300">
+              <div className="w-12 h-12 rounded-2xl bg-brand-600/25 text-brand-300 flex items-center justify-center border border-brand-500/25">
                 {media.type === "tv" ? <Tv className="w-6 h-6" /> : <Film className="w-6 h-6" />}
               </div>
               <p className="text-sm font-bold text-foreground line-clamp-3 leading-snug tracking-tight">
@@ -151,7 +181,6 @@ export function MediaCard({ media, onOpenInfo }: MediaCardProps) {
               )}
             </div>
 
-            {/* Bottom Brand Watermark */}
             <div className="w-full text-center z-10 pb-1">
               <span className="text-[9px] text-brand-400/70 font-mono tracking-widest uppercase">
                 Vybe Stream
@@ -161,7 +190,7 @@ export function MediaCard({ media, onOpenInfo }: MediaCardProps) {
         )}
 
         {/* Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent opacity-60 group-hover:opacity-85 transition-opacity duration-300" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/15 to-transparent opacity-60 md:group-hover:opacity-80 transition-opacity duration-200 pointer-events-none" />
 
         {/* Top Badges */}
         <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between z-10 pointer-events-none">
@@ -176,7 +205,7 @@ export function MediaCard({ media, onOpenInfo }: MediaCardProps) {
 
           <div className="flex items-center gap-1.5">
             {isLiked && (
-              <span className="p-1 rounded-full bg-rose-500/90 text-white shadow-md shadow-rose-500/40 animate-scaleUp">
+              <span className="p-1 rounded-full bg-rose-500/90 text-white shadow-sm">
                 <Heart className="w-2.5 h-2.5 fill-current" />
               </span>
             )}
@@ -184,23 +213,23 @@ export function MediaCard({ media, onOpenInfo }: MediaCardProps) {
           </div>
         </div>
 
-        {/* Hover Center Play Button */}
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 transform scale-75 group-hover:scale-100 z-10">
-          <div className="w-12 h-12 rounded-full bg-brand-600 hover:bg-brand-500 text-white flex items-center justify-center shadow-2xl shadow-brand-500/60 backdrop-blur-md transition-transform hover:scale-110 active:scale-95">
+        {/* Hover Center Play Button (Desktop hover only, zero backdrop-blur) */}
+        <div className="hidden md:flex absolute inset-0 items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10 pointer-events-none">
+          <div className="w-12 h-12 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-lg">
             <Play className="w-5 h-5 fill-current ml-0.5" />
           </div>
         </div>
 
-        {/* Bottom Hover Actions */}
-        <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-1 group-hover:translate-y-0 z-10">
+        {/* Bottom Hover Actions (Lightweight dark fill, zero backdrop-blur overhead) */}
+        <div className="hidden md:flex absolute bottom-2.5 right-2.5 items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
           <button
             onClick={toggleLike}
             aria-label={isLiked ? "Unlike title" : "Like title"}
             className={cn(
-              "w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-xl transition-all hover:scale-110 active:scale-90 shadow-lg",
+              "w-8 h-8 rounded-full flex items-center justify-center transition-colors shadow-md",
               isLiked
-                ? "bg-rose-600 text-white shadow-rose-600/40"
-                : "bg-black/60 hover:bg-black/80 text-white/90 border border-white/10"
+                ? "bg-rose-600 text-white"
+                : "bg-black/80 hover:bg-black text-white/90 border border-white/15"
             )}
           >
             <Heart className={cn("w-3.5 h-3.5", isLiked ? "fill-current" : "")} />
@@ -209,10 +238,10 @@ export function MediaCard({ media, onOpenInfo }: MediaCardProps) {
             onClick={toggleBookmark}
             aria-label={isBookmarked ? "Remove from watchlist" : "Add to watchlist"}
             className={cn(
-              "w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-xl transition-all hover:scale-110 active:scale-90 shadow-lg",
+              "w-8 h-8 rounded-full flex items-center justify-center transition-colors shadow-md",
               isBookmarked
                 ? "bg-brand-600 text-white"
-                : "bg-black/60 hover:bg-black/80 text-white/90 border border-white/10"
+                : "bg-black/80 hover:bg-black text-white/90 border border-white/15"
             )}
           >
             {isBookmarked ? <Check className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
@@ -221,7 +250,7 @@ export function MediaCard({ media, onOpenInfo }: MediaCardProps) {
             <button
               onClick={handleInfo}
               aria-label="More information"
-              className="w-8 h-8 rounded-full bg-black/60 hover:bg-black/80 text-white/90 flex items-center justify-center backdrop-blur-xl transition-all hover:scale-110 active:scale-90 border border-white/10 shadow-lg"
+              className="w-8 h-8 rounded-full bg-black/80 hover:bg-black text-white/90 flex items-center justify-center transition-colors border border-white/15 shadow-md"
             >
               <Info className="w-4 h-4" />
             </button>
@@ -264,3 +293,5 @@ export function MediaCard({ media, onOpenInfo }: MediaCardProps) {
     </div>
   );
 }
+
+export const MediaCard = memo(MediaCardComponent);

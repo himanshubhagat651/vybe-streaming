@@ -18,7 +18,7 @@ export function MobileNav() {
   ];
 
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-background/90 backdrop-blur-2xl border-t border-surface-border/80 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-2xl">
+    <nav className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-background/95 border-t border-surface-border/80 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-2xl">
       <div className="flex items-center justify-around h-13 max-w-md mx-auto">
         {links.map((link) => {
           const Icon = link.icon;

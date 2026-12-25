@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parseTorrentioStreams, TorrentStream } from "@/lib/torrents";
 
-export const runtime = "edge";
+export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
   try {

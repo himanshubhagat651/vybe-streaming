@@ -20,6 +20,7 @@ export function TopTenShowcase({
   className,
 }: TopTenShowcaseProps) {
   const rowRef = useRef<HTMLDivElement>(null);
+  const rafRef = useRef<number | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
   const [canScrollLeft, setCanScrollLeft] = useState<boolean>(false);
   const [canScrollRight, setCanScrollRight] = useState<boolean>(true);
@@ -28,10 +29,16 @@ export function TopTenShowcase({
   const top10 = (items || []).slice(0, 10);
 
   const checkScroll = useCallback(() => {
-    if (!rowRef.current) return;
-    const { scrollLeft, scrollWidth, clientWidth } = rowRef.current;
-    setCanScrollLeft(scrollLeft > 10);
-    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
+    if (rafRef.current !== null) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      if (!rowRef.current) return;
+      const { scrollLeft, scrollWidth, clientWidth } = rowRef.current;
+      const nextL = scrollLeft > 10;
+      const nextR = scrollLeft < scrollWidth - clientWidth - 10;
+      setCanScrollLeft((prev) => (prev === nextL ? prev : nextL));
+      setCanScrollRight((prev) => (prev === nextR ? prev : nextR));
+    });
   }, []);
 
   useEffect(() => {
@@ -39,13 +46,14 @@ export function TopTenShowcase({
     const el = rowRef.current;
     if (el) {
       el.addEventListener("scroll", checkScroll, { passive: true });
-      window.addEventListener("resize", checkScroll);
     }
+    window.addEventListener("resize", checkScroll, { passive: true });
     return () => {
       if (el) el.removeEventListener("scroll", checkScroll);
       window.removeEventListener("resize", checkScroll);
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
-  }, [checkScroll, top10]);
+  }, [checkScroll, top10.length]);
 
   const scroll = (direction: "left" | "right") => {
     if (!rowRef.current) return;
@@ -62,7 +70,7 @@ export function TopTenShowcase({
   const activeItem = top10[selectedIndex] || top10[0];
 
   return (
-    <section className={cn("space-y-4 relative select-none", className)}>
+    <section className={cn("space-y-4 relative select-none perf-row", className)}>
       {/* Header */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-3">
@@ -109,7 +117,7 @@ export function TopTenShowcase({
       <div className="relative group/showcase">
         <div
           ref={rowRef}
-          className="flex items-start gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scrollbar-none scroll-smooth"
+          className="flex items-start gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scrollbar-none"
         >
           {top10.map((item, index) => {
             const isSpotlight = index === selectedIndex;
@@ -280,7 +288,9 @@ export function TopTenShowcase({
                     <img
                       src={posterSrc}
                       alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover md:group-hover:scale-105 md:transition-transform md:duration-300"
                     />
                   ) : (
                     <div className="w-full h-full bg-gradient-to-br from-surface to-surface-hover" />
@@ -320,7 +330,7 @@ export function TopTenShowcase({
           <button
             onClick={() => scroll("right")}
             aria-label="Scroll next"
-            className="absolute right-0 top-1/2 -translate-y-1/2 z-30 w-11 h-16 rounded-l-2xl bg-black/75 hover:bg-black/95 text-white flex items-center justify-center transition-all backdrop-blur-md border-l border-y border-white/15 shadow-2xl hover:scale-105"
+            className="absolute right-0 top-1/2 -translate-y-1/2 z-30 w-11 h-16 rounded-l-2xl bg-black/85 hover:bg-black text-white flex items-center justify-center transition-colors border-l border-y border-white/15 shadow-xl"
           >
             <ChevronRight className="w-6 h-6" />
           </button>

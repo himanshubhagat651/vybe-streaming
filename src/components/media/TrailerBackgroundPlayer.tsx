@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { Volume2, VolumeX, Clapperboard, RefreshCw, Maximize2 } from "lucide-react";
+import { Volume2, VolumeX, Clapperboard, Maximize2 } from "lucide-react";
 import { playPop } from "@/lib/audio";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +10,8 @@ interface TrailerBackgroundPlayerProps {
   year?: string;
   className?: string;
   aspectRatio?: "banner" | "modal" | "card";
+  isPaused?: boolean;
+  backdropUrl?: string | null;
   onTrailerLoaded?: (provider: "youtube" | "dailymotion") => void;
 }
 
@@ -18,6 +20,8 @@ export function TrailerBackgroundPlayer({
   year = "",
   className,
   aspectRatio = "banner",
+  isPaused = false,
+  backdropUrl,
   onTrailerLoaded,
 }: TrailerBackgroundPlayerProps) {
   const [provider, setProvider] = useState<"youtube" | "dailymotion">("youtube");
@@ -25,12 +29,14 @@ export function TrailerBackgroundPlayer({
   const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
+  const [iframeLoaded, setIframeLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     let isCancelled = false;
     setIsLoading(true);
+    setIframeLoaded(false);
     setHasError(false);
 
     const fetchTrailer = async () => {
@@ -57,10 +63,8 @@ export function TrailerBackgroundPlayer({
             throw new Error("No trailer embed URL returned");
           }
         }
-      } catch (err) {
-        console.warn(`Trailer fetch error for "${title}":`, err);
+      } catch {
         if (!isCancelled) {
-          // If YouTube failed, auto-fallback to DailyMotion search
           if (provider === "youtube") {
             setProvider("dailymotion");
             const dmFallback = `https://www.dailymotion.com/embed/video/?search=${encodeURIComponent(
@@ -68,12 +72,11 @@ export function TrailerBackgroundPlayer({
             )}&autoplay=1&mute=1&controls=0&ui-theme=dark&queue-enable=false`;
             setEmbedUrl(dmFallback);
           } else {
-            // Guaranteed YouTube search embed as final resort
             setProvider("youtube");
             setEmbedUrl(
               `https://www.youtube-nocookie.com/embed?listType=search&list=${encodeURIComponent(
                 `${title} official trailer`
-              )}&autoplay=1&mute=1&controls=0&playsinline=1&disablekb=1&fs=0`
+              )}&autoplay=1&mute=1&controls=0&playsinline=1&disablekb=1&fs=0&enablejsapi=1`
             );
           }
         }
@@ -90,12 +93,48 @@ export function TrailerBackgroundPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [title, year, provider, onTrailerLoaded]);
 
+  // Pause background video decode smoothly when scrolled out of viewport
+  useEffect(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    try {
+      if (provider === "youtube") {
+        win.postMessage(
+          JSON.stringify({
+            event: "command",
+            func: isPaused ? "pauseVideo" : "playVideo",
+            args: "",
+          }),
+          "*"
+        );
+      } else {
+        win.postMessage(
+          JSON.stringify({ command: isPaused ? "pause" : "play" }),
+          "*"
+        );
+      }
+    } catch {}
+  }, [isPaused, provider]);
+
   const toggleSound = () => {
     playPop();
     const nextMuted = !isMuted;
     setIsMuted(nextMuted);
 
-    // Update the embed URL with the new mute parameter without full refetch
+    if (provider === "youtube" && iframeRef.current?.contentWindow) {
+      try {
+        iframeRef.current.contentWindow.postMessage(
+          JSON.stringify({
+            event: "command",
+            func: nextMuted ? "mute" : "unMute",
+            args: "",
+          }),
+          "*"
+        );
+        return;
+      } catch {}
+    }
+
     if (embedUrl) {
       try {
         const url = new URL(embedUrl);
@@ -122,13 +161,22 @@ export function TrailerBackgroundPlayer({
       } else if ((iframe as any).webkitRequestFullscreen) {
         (iframe as any).webkitRequestFullscreen();
       }
-    } catch (err) {
-      console.warn("Fullscreen toggle error:", err);
-    }
+    } catch {}
   };
 
   return (
     <div className={cn("relative w-full h-full overflow-hidden bg-black select-none", className)}>
+      {/* Instant crisp backdrop image behind trailer stream while video initializes */}
+      {backdropUrl && (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={backdropUrl}
+          alt={title}
+          decoding="async"
+          className="absolute inset-0 w-full h-full object-cover opacity-80 pointer-events-none"
+        />
+      )}
+
       {/* Video Stream Iframe */}
       {embedUrl && !hasError ? (
         <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none select-none">
@@ -137,9 +185,13 @@ export function TrailerBackgroundPlayer({
             key={`${provider}-${title}`}
             src={embedUrl}
             title={`${title} Official Trailer Preview (${provider})`}
-            className="w-full h-full border-0 object-cover pointer-events-none scale-[1.02] sm:scale-[1.28] origin-center"
+            className={cn(
+              "w-full h-full border-0 object-cover pointer-events-none scale-[1.02] sm:scale-[1.28] origin-center transition-opacity duration-500",
+              iframeLoaded ? "opacity-100" : "opacity-0"
+            )}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
             allowFullScreen
+            onLoad={() => setIframeLoaded(true)}
             onError={() => {
               if (provider === "youtube" && fallbackUrl) {
                 setProvider("dailymotion");
@@ -151,20 +203,21 @@ export function TrailerBackgroundPlayer({
           />
         </div>
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center bg-zinc-950">
-          <div className="flex flex-col items-center gap-2 text-zinc-500">
-            <Clapperboard className="w-12 h-12 stroke-1 animate-pulse" />
-            <span className="text-xs font-mono">Loading Trailer Preview...</span>
+        !backdropUrl && (
+          <div className="absolute inset-0 flex items-center justify-center bg-zinc-950">
+            <div className="flex flex-col items-center gap-2 text-zinc-500">
+              <Clapperboard className="w-12 h-12 stroke-1" />
+              <span className="text-xs font-mono">Loading Trailer Preview...</span>
+            </div>
           </div>
-        </div>
+        )
       )}
 
-      {/* Loading Overlay */}
+      {/* Lightweight Loading Badge */}
       {isLoading && (
-        <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center transition-opacity duration-500 z-10 pointer-events-none">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/80 border border-white/10 text-white/80 text-xs font-mono">
-            <RefreshCw className="w-3.5 h-3.5 animate-spin text-brand-400" />
-            <span>Streaming Trailer Preview...</span>
+        <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 pointer-events-none">
+          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-black/75 border border-white/10 text-white/85 text-[11px] font-mono">
+            <span>Loading Trailer...</span>
           </div>
         </div>
       )}
@@ -172,10 +225,8 @@ export function TrailerBackgroundPlayer({
       {/* Cinematic Vignette Gradients */}
       {aspectRatio === "banner" && (
         <>
-          {/* Vertical gradient: transparent at top so video is clear on mobile, dark at bottom for readability on desktop */}
           <div className="hidden sm:block absolute inset-0 bg-gradient-to-t from-background via-background/70 via-40% to-transparent pointer-events-none" />
           <div className="hidden sm:block absolute inset-0 bg-gradient-to-r from-background via-background/80 to-transparent max-w-4xl 2xl:max-w-6xl pointer-events-none" />
-          <div className="hidden sm:block absolute inset-0 bg-radial-gradient from-transparent to-background/30 pointer-events-none" />
         </>
       )}
 
@@ -183,33 +234,31 @@ export function TrailerBackgroundPlayer({
         <div className="absolute inset-0 bg-gradient-to-t from-surface via-transparent to-black/40 pointer-events-none" />
       )}
 
-      {/* Interactive Floating Video Controls */}
+      {/* Interactive Floating Video Controls (No heavy backdrop-blur overhead) */}
       <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-30 flex items-center gap-2 pointer-events-auto">
-        {/* Fullscreen Video Toggle */}
         <button
           type="button"
           onClick={toggleFullscreen}
-          className="w-9 h-9 rounded-full bg-black/70 hover:bg-black/90 backdrop-blur-md border border-white/15 text-white/80 hover:text-white hover:scale-105 active:scale-95 shadow-xl flex items-center justify-center transition-all"
+          className="w-9 h-9 rounded-full bg-black/80 hover:bg-black border border-white/20 text-white/85 hover:text-white transition-colors shadow-lg flex items-center justify-center"
           title="Fullscreen Trailer"
           aria-label="Fullscreen trailer video"
         >
           <Maximize2 className="w-4 h-4" />
         </button>
 
-        {/* Sound Toggle (Mute / Unmute) */}
         <button
           type="button"
           onClick={toggleSound}
           className={cn(
-            "w-9 h-9 rounded-full backdrop-blur-md border transition-all hover:scale-105 active:scale-95 shadow-xl flex items-center justify-center",
+            "w-9 h-9 rounded-full border transition-colors shadow-lg flex items-center justify-center",
             isMuted
-              ? "bg-black/70 hover:bg-black/90 border-white/15 text-white/80"
-              : "bg-brand-600 text-white border-brand-400 shadow-brand-500/50"
+              ? "bg-black/80 hover:bg-black border-white/20 text-white/85"
+              : "bg-brand-600 text-white border-brand-400"
           )}
           title={isMuted ? "Unmute Trailer Audio" : "Mute Trailer Audio"}
           aria-label={isMuted ? "Unmute trailer audio" : "Mute trailer audio"}
         >
-          {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 animate-pulse" />}
+          {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
         </button>
       </div>
     </div>

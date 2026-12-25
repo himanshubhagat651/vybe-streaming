@@ -237,7 +237,7 @@ function BrowseContent() {
   };
 
   return (
-    <div className="space-y-8 animate-fadeIn pb-16">
+    <div className="space-y-8 pb-16">
       {/* Browse Header */}
       <div className="space-y-4">
         {/* Dynamic Title */}
@@ -308,7 +308,7 @@ function BrowseContent() {
         </div>
 
         {/* Region Tab Section with "+ Add Region" button and customizable country tabs */}
-        <div className="pt-1 pb-1 rounded-2xl bg-surface/60 border border-surface-border/60 p-3 sm:p-4 backdrop-blur-sm">
+        <div className="pt-1 pb-1 rounded-2xl bg-surface/80 border border-surface-border/60 p-3 sm:p-4">
           <RegionTabBar
             selectedRegion={filterRegion}
             onSelectRegion={handleRegionChange}

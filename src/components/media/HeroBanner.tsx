@@ -26,9 +26,24 @@ export function HeroBanner({ media, items, onOpenInfo }: HeroBannerProps) {
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isSurpriseOpen, setIsSurpriseOpen] = useState(false);
+  const [isHeroInView, setIsHeroInView] = useState(true);
+  const bannerRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const activeMedia = spotlightItems[currentIndex] || media;
+
+  useEffect(() => {
+    const el = bannerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        setIsHeroInView(entry.isIntersecting);
+      },
+      { threshold: 0.05 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
 
   useEffect(() => {
     if (spotlightItems.length <= 1) return;
@@ -56,18 +71,17 @@ export function HeroBanner({ media, items, onOpenInfo }: HeroBannerProps) {
 
   return (
     <div
-      className="relative w-full flex flex-col sm:block sm:h-[500px] md:h-[560px] lg:h-[620px] 2xl:h-[700px] 3xl:h-[800px] rounded-2xl sm:rounded-3xl overflow-hidden mb-6 sm:mb-8 md:mb-12 border border-surface-border shadow-2xl select-none bg-surface-card group"
+      ref={bannerRef}
+      className="relative w-full flex flex-col sm:block sm:h-[500px] md:h-[560px] lg:h-[620px] 2xl:h-[700px] 3xl:h-[800px] rounded-2xl sm:rounded-3xl overflow-hidden mb-6 sm:mb-8 md:mb-12 border border-surface-border shadow-xl select-none bg-surface-card group"
     >
-      {/* Dynamic Ambient Glow behind banner */}
-      <div className="ambient-halo -top-24 -left-24 w-72 sm:w-96 2xl:w-[32rem] h-72 sm:h-96 2xl:h-[32rem] bg-brand-600/30" />
-      <div className="ambient-halo -bottom-24 -right-24 w-72 sm:w-96 2xl:w-[32rem] h-72 sm:h-96 2xl:h-[32rem] bg-indigo-600/30" />
-
       {/* Live Trailer Video Stream - PINNED TO TOP on mobile (Full 16:9), Absolute cover on Desktop */}
       <div className="relative w-full aspect-video sm:aspect-auto sm:absolute sm:inset-0 sm:w-full sm:h-full overflow-hidden bg-black shrink-0">
         <TrailerBackgroundPlayer
           key={activeMedia.tmdbId}
           title={activeMedia.title}
           year={activeMedia.releaseYear}
+          backdropUrl={activeMedia.backdropUrl}
+          isPaused={!isHeroInView || isSurpriseOpen}
           aspectRatio="banner"
         />
         {/* Subtle mobile bottom fade into card body */}
@@ -78,11 +92,11 @@ export function HeroBanner({ media, items, onOpenInfo }: HeroBannerProps) {
       <div className="relative sm:absolute sm:inset-0 flex flex-col justify-end p-4 xs:p-5 sm:p-8 md:p-12 2xl:p-16 max-w-full sm:max-w-2xl md:max-w-3xl 2xl:max-w-5xl space-y-2.5 sm:space-y-3.5 z-10 pointer-events-auto sm:pointer-events-none bg-surface-card sm:bg-transparent">
         {/* Spotlight Pill & Badges */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pointer-events-auto">
-          <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider bg-brand-500 text-white shadow-lg shadow-brand-500/40">
-            <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 animate-pulse" />
+          <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider bg-brand-500 text-white shadow-md shadow-brand-500/30">
+            <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             Spotlight Premiere
           </span>
-          <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-red-600/30 border border-red-500/40 text-red-300 backdrop-blur-md">
+          <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-red-600/40 border border-red-500/40 text-red-200">
             <Clapperboard className="w-3 h-3 text-red-400" />
             Official Trailer
           </span>
@@ -137,14 +151,14 @@ export function HeroBanner({ media, items, onOpenInfo }: HeroBannerProps) {
         )}
 
         {/* CTA Action Row & Mobile Slide Indicators */}
-        <div className="flex items-center gap-2 sm:gap-3 pt-2 sm:pt-3 pointer-events-auto w-full">
-          <Link href={watchUrl} className="flex-1 sm:flex-none">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-2 sm:pt-3 pointer-events-auto w-full">
+          <Link href={watchUrl} className="flex-1 min-w-[115px] sm:flex-none">
             <Button
               size="md"
               variant="primary"
-              className="w-full sm:w-auto h-11 sm:h-12 px-4 sm:px-6 2xl:h-14 2xl:px-8 shadow-2xl shadow-brand-600/40 hover:scale-105 transition-all text-xs sm:text-sm 2xl:text-base font-bold justify-center"
+              className="w-full sm:w-auto h-10 sm:h-12 px-3 sm:px-6 2xl:h-14 2xl:px-8 shadow-xl shadow-brand-600/35 transition-transform text-xs sm:text-sm 2xl:text-base font-bold justify-center whitespace-nowrap"
             >
-              <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current mr-1.5 shrink-0" />
+              <Play className="w-3.5 h-3.5 sm:w-5 sm:h-5 fill-current mr-1.5 shrink-0" />
               <span>Watch Now</span>
             </Button>
           </Link>
@@ -154,9 +168,9 @@ export function HeroBanner({ media, items, onOpenInfo }: HeroBannerProps) {
               size="md"
               variant="glass"
               onClick={() => onOpenInfo(activeMedia)}
-              className="flex-1 sm:flex-none h-11 sm:h-12 px-3.5 sm:px-6 2xl:h-14 2xl:px-8 bg-white/15 hover:bg-white/25 text-white backdrop-blur-xl border border-white/20 hover:scale-105 transition-all text-xs sm:text-sm 2xl:text-base font-semibold justify-center"
+              className="flex-1 min-w-[95px] sm:flex-none h-10 sm:h-12 px-3 sm:px-6 2xl:h-14 2xl:px-8 bg-white/15 hover:bg-white/25 text-white border border-white/20 transition-colors text-xs sm:text-sm 2xl:text-base font-semibold justify-center whitespace-nowrap"
             >
-              <Info className="w-4 h-4 sm:w-5 sm:h-5 mr-1.5 shrink-0" />
+              <Info className="w-3.5 h-3.5 sm:w-5 sm:h-5 mr-1.5 shrink-0" />
               <span>Details</span>
             </Button>
           )}

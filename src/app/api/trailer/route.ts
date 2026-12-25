@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
           videoId: dmVideoId,
           embedUrl,
           fallbackUrl: ytVideoId
-            ? `https://www.youtube-nocookie.com/embed/${ytVideoId}?autoplay=1&mute=1&loop=1&playlist=${ytVideoId}&playsinline=1&controls=0&disablekb=1&fs=0&rel=0&modestbranding=1`
+            ? `https://www.youtube-nocookie.com/embed/${ytVideoId}?autoplay=1&mute=1&loop=1&playlist=${ytVideoId}&playsinline=1&controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&enablejsapi=1`
             : null,
           title: cleanTitle,
         },
@@ -88,7 +88,7 @@ export async function GET(request: NextRequest) {
     if (ytVideoId) {
       const embedUrl = `https://www.youtube-nocookie.com/embed/${ytVideoId}?autoplay=1&mute=${
         isMuted ? 1 : 0
-      }&loop=1&playlist=${ytVideoId}&playsinline=1&controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&iv_load_policy=3`;
+      }&loop=1&playlist=${ytVideoId}&playsinline=1&controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1`;
 
       return NextResponse.json(
         {
@@ -133,7 +133,7 @@ export async function GET(request: NextRequest) {
     // Default YouTube search playlist embed as last guaranteed fallback
     const fallbackSearchUrl = `https://www.youtube-nocookie.com/embed?listType=search&list=${encodeURIComponent(
       query
-    )}&autoplay=1&mute=${isMuted ? 1 : 0}&playsinline=1&controls=0&disablekb=1&fs=0&rel=0&modestbranding=1`;
+    )}&autoplay=1&mute=${isMuted ? 1 : 0}&playsinline=1&controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&enablejsapi=1`;
 
     return NextResponse.json(
       {

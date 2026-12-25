@@ -102,9 +102,10 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+      const next = window.scrollY > 20;
+      setIsScrolled((prev) => (prev === next ? prev : next));
     };
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -163,10 +164,10 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full transition-all duration-300 ${
+      className={`sticky top-0 z-40 w-full transition-colors duration-200 ${
         isScrolled
-          ? "bg-background/80 backdrop-blur-xl border-b border-surface-border shadow-md"
-          : "bg-gradient-to-b from-background via-background/60 to-transparent"
+          ? "bg-background/95 md:bg-background/85 md:backdrop-blur-md border-b border-surface-border shadow-md"
+          : "bg-gradient-to-b from-background via-background/75 to-transparent"
       }`}
     >
       <div className="flex items-center justify-between h-16 px-3.5 sm:px-6 md:px-8 2xl:px-12 max-w-[1920px] 2xl:max-w-[2100px] 3xl:max-w-[2400px] mx-auto gap-4">

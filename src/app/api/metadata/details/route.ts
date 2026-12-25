@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getMetadataProvider } from "@/lib/metadata";
 
-export const runtime = "edge";
+export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,7 +20,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Title not found in metadata catalog" }, { status: 404 });
     }
 
-    return NextResponse.json(result);
+    return NextResponse.json(result, {
+      headers: {
+        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+      },
+    });
   } catch (error: any) {
     return NextResponse.json(
       { error: error.message || "Failed to fetch media details" },

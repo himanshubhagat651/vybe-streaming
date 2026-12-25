@@ -42,12 +42,12 @@ export function AppShell({ children }: AppShellProps) {
   };
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen w-full max-w-full overflow-x-clip">
       {/* Top Navbar */}
       <Navbar onToggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
 
       {/* Main Layout Area */}
-      <div className="flex flex-1 relative">
+      <div className="flex flex-1 relative min-w-0 w-full">
         {/* Sidebar (Desktop Rail / Drawer + Mobile Overlay) */}
         <Sidebar isOpen={isSidebarOpen} onClose={closeSidebarMobile} />
 
@@ -58,7 +58,7 @@ export function AppShell({ children }: AppShellProps) {
             isSidebarOpen ? "md:ml-60" : "md:ml-20"
           )}
         >
-          <main className="flex-1 max-w-[1920px] 2xl:max-w-[2100px] 3xl:max-w-[2400px] mx-auto px-3.5 sm:px-6 md:px-8 2xl:px-12 pb-16 pt-3 md:pt-5 w-full">
+          <main className="flex-1 max-w-[1920px] 2xl:max-w-[2100px] 3xl:max-w-[2400px] mx-auto px-3.5 sm:px-6 md:px-8 2xl:px-12 pb-16 pt-3 md:pt-5 w-full min-w-0">
             {children}
             <Footer />
           </main>

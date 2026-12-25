@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getMetadataProvider } from "@/lib/metadata";
 
-export const runtime = "edge";
+export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
   try {
@@ -14,7 +14,11 @@ export async function GET(request: NextRequest) {
     const provider = getMetadataProvider();
     if (provider.getByRegion) {
       const data = await provider.getByRegion(code, type, page, subLang);
-      return NextResponse.json(data);
+      return NextResponse.json(data, {
+        headers: {
+          "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=86400",
+        },
+      });
     }
 
     const data = await provider.getTrending(type, "week", page);

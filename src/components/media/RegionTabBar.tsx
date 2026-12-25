@@ -98,7 +98,7 @@ export function RegionTabBar({
       </div>
 
       {/* Horizontal Scrollable Region Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 pt-1 no-scrollbar scrollbar-none scroll-smooth">
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 pt-1 no-scrollbar scrollbar-none">
         {activeRegions.map((region) => {
           const isSelected = selectedRegion.toUpperCase() === region.code.toUpperCase();
           const isRemovable = region.code !== "all" && region.code !== "IN";
