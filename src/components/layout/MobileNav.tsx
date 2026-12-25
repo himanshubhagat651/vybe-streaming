@@ -34,7 +34,7 @@ export function MobileNav() {
               className={cn(
                 "relative flex flex-col items-center justify-center w-14 h-12 gap-1 rounded-2xl transition-all duration-200 active:scale-90",
                 isActive
-                  ? "text-brand-400 font-bold"
+                  ? "text-brand-600 dark:text-brand-400 font-bold"
                   : "text-foreground-muted hover:text-foreground"
               )}
             >
@@ -44,7 +44,7 @@ export function MobileNav() {
               <Icon
                 className={cn(
                   "w-5 h-5 transition-transform duration-200",
-                  isActive ? "scale-110 text-brand-400" : ""
+                  isActive ? "scale-110 text-brand-600 dark:text-brand-400" : ""
                 )}
               />
               <span className="text-[10px] tracking-tight">{link.name}</span>

@@ -21,9 +21,9 @@
     --background: #fafaf9;
     --surface: #ffffff;
     --surface-hover: #f4f4f5;
-    --surface-border: rgba(9, 9, 11, 0.09);
+    --surface-border: rgba(9, 9, 11, 0.12);
     --foreground: #09090b;
-    --foreground-muted: #52525b;
+    --foreground-muted: #4b5563;
     --accent: #dc2626;
     --accent-hover: #b91c1c;
     --accent-glow: rgba(220, 38, 38, 0.12);

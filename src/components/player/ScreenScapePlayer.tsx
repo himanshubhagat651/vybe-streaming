@@ -323,13 +323,13 @@ export function ScreenScapePlayer({
       </div>
 
       {/* Hindi Audio Server Tip Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-surface to-brand-500/10 border border-amber-500/30 text-xs animate-fadeIn">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500/15 via-surface to-brand-500/10 border border-amber-600/30 dark:border-amber-500/30 text-xs animate-fadeIn">
         <div className="flex items-start sm:items-center gap-2.5">
           <span className="text-base shrink-0 mt-0.5 sm:mt-0">🇮🇳</span>
           <div className="space-y-0.5 leading-snug">
-            <span className="font-bold text-amber-300">How to listen in Hindi:</span>
+            <span className="font-bold text-amber-800 dark:text-amber-300">How to listen in Hindi:</span>
             <span className="text-foreground-muted ml-1.5">
-              Inside the video player, click the <strong>Server menu (top-left corner of video)</strong> and select <strong>HDHub</strong>, <strong>CineHindi</strong>, or <strong>HindiBox</strong>, or click the <strong>Audio / Settings gear icon</strong> on multi-audio streams.
+              Inside the video player, click the <strong className="text-foreground">Server menu (top-left corner of video)</strong> and select <strong className="text-foreground">HDHub</strong>, <strong className="text-foreground">CineHindi</strong>, or <strong className="text-foreground">HindiBox</strong>, or click the <strong className="text-foreground">Audio / Settings gear icon</strong> on multi-audio streams.
             </span>
           </div>
         </div>
@@ -337,7 +337,7 @@ export function ScreenScapePlayer({
           size="sm"
           variant="outline"
           onClick={() => setIsTorrentModalOpen(true)}
-          className="text-[11px] h-7 text-amber-300 hover:text-amber-200 border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 shrink-0 self-start sm:self-auto"
+          className="text-[11px] h-7 text-amber-800 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-200 border-amber-600/40 dark:border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 shrink-0 self-start sm:self-auto"
         >
           <Magnet className="w-3 h-3 mr-1" />
           <span>Dual Audio Torrents</span>
@@ -350,7 +350,7 @@ export function ScreenScapePlayer({
         <div className="flex flex-wrap items-center gap-3">
           {/* Quick 1-Tap Mirror Server Pills */}
           <div className="flex items-center gap-1.5">
-            <Server className="w-3.5 h-3.5 text-brand-400 shrink-0" />
+            <Server className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0" />
             <span className="text-xs font-semibold text-foreground mr-0.5">Server:</span>
             {PLAYER_SERVERS.map((server) => {
               const isActive = selectedServer === server.url;
@@ -374,7 +374,7 @@ export function ScreenScapePlayer({
           {/* Audio Language Option with One-Click Hindi Force */}
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <div className="flex items-center gap-2 min-w-0">
-              <Globe className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+              <Globe className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
               <span className="text-xs font-semibold text-foreground shrink-0">Audio:</span>
               <select
                 value={selectedLanguage}
@@ -397,7 +397,7 @@ export function ScreenScapePlayer({
               title="Force Hindi Audio: Automatically picks Hindi audio tracks (HLS/DASH) and Hindi servers"
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border whitespace-nowrap shrink-0 transition-colors ${
                 selectedLanguage === "hindi"
-                  ? "bg-gradient-to-r from-amber-500/15 via-orange-500/15 to-emerald-500/15 text-amber-300 border-amber-500/40 shadow-sm"
+                  ? "bg-gradient-to-r from-amber-500/20 via-orange-500/15 to-emerald-500/15 text-amber-800 dark:text-amber-300 border-amber-600/40 dark:border-amber-500/40 shadow-sm"
                   : "bg-surface-hover text-foreground-muted border-surface-border hover:text-foreground"
               }`}
             >
@@ -415,7 +415,7 @@ export function ScreenScapePlayer({
             variant="outline"
             onClick={() => setIsTorrentModalOpen(true)}
             title="Explore decentralized torrent streams & magnets"
-            className="text-xs h-8 text-indigo-400 hover:text-indigo-300 border-indigo-500/30 hover:bg-indigo-500/10"
+            className="text-xs h-8 text-indigo-700 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 border-indigo-500/35 hover:bg-indigo-500/10"
           >
             <Magnet className="w-3 h-3 mr-1" />
             <span>Torrents / Magnets</span>
@@ -468,8 +468,8 @@ export function ScreenScapePlayer({
 
       {/* Dynamic postMessage Sync Feedback Banner */}
       {syncStatus && (
-        <div className="flex items-center gap-2 p-2.5 rounded-xl bg-brand-500/10 border border-brand-500/30 text-xs text-brand-300 animate-fadeIn">
-          <CheckCircle2 className="w-3.5 h-3.5 text-brand-400 shrink-0" />
+        <div className="flex items-center gap-2 p-2.5 rounded-xl bg-brand-500/10 border border-brand-500/30 text-xs text-brand-700 dark:text-brand-300 animate-fadeIn">
+          <CheckCircle2 className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0" />
           <span>{syncStatus}</span>
         </div>
       )}

@@ -33,17 +33,17 @@ export default function HistoryPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-surface-border pb-6">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs uppercase font-mono tracking-wider text-brand-400 font-semibold flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="text-xs uppercase font-mono tracking-wider text-brand-700 dark:text-brand-400 font-semibold flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               {user ? `${user.username}'s Watch History` : "Watch History"}
             </span>
           </div>
 
           <h1 className="text-3xl font-black text-foreground flex items-center gap-3">
-            <History className="w-7 h-7 text-indigo-400" />
+            <History className="w-7 h-7 text-indigo-600 dark:text-indigo-400" />
             Continue Watching & History
             {history.length > 0 && (
-              <span className="text-sm px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 font-semibold">
+              <span className="text-sm px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 border border-indigo-500/30 font-semibold">
                 {history.length} {history.length === 1 ? "entry" : "entries"}
               </span>
             )}

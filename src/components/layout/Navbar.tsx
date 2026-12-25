@@ -396,7 +396,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
               <button
                 type="submit"
                 aria-label="Submit search"
-                className="h-6 px-2.5 text-xs font-semibold rounded-md bg-surface-hover hover:bg-white/15 text-foreground vybe-tap"
+                className="h-6 px-2.5 text-xs font-semibold rounded-md bg-surface-hover hover:bg-black/10 dark:hover:bg-white/15 text-foreground vybe-tap"
               >
                 Search
               </button>
@@ -563,14 +563,14 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
                           className="w-10 h-10 rounded-full object-cover border border-brand-500/40"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-brand-600/20 text-brand-400 flex items-center justify-center font-bold text-sm">
+                        <div className="w-10 h-10 rounded-full bg-brand-600/15 dark:bg-brand-600/20 text-brand-700 dark:text-brand-400 flex items-center justify-center font-bold text-sm">
                           {user.username.slice(0, 2).toUpperCase()}
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold text-foreground truncate">{user.username}</p>
                         <p className="text-xs text-foreground-muted truncate">{user.email || "No email"}</p>
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-brand-500/10 text-brand-400 mt-0.5">
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-brand-500/10 text-brand-700 dark:text-brand-400 mt-0.5">
                           VYBE Member
                         </span>
                       </div>
@@ -585,11 +585,11 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
                       className="flex items-center justify-between px-3 py-2 text-xs font-medium text-foreground-muted hover:text-foreground hover:bg-surface-hover rounded-xl transition-colors"
                     >
                       <div className="flex items-center gap-2.5">
-                        <Bookmark className="w-4 h-4 text-brand-400" />
+                        <Bookmark className="w-4 h-4 text-brand-600 dark:text-brand-400" />
                         <span>My Watchlist</span>
                       </div>
                       {watchlist.length > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-500/20 text-brand-400">
+                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-500/20 text-brand-700 dark:text-brand-400">
                           {watchlist.length}
                         </span>
                       )}
@@ -601,11 +601,11 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
                       className="flex items-center justify-between px-3 py-2 text-xs font-medium text-foreground-muted hover:text-foreground hover:bg-surface-hover rounded-xl transition-colors"
                     >
                       <div className="flex items-center gap-2.5">
-                        <History className="w-4 h-4 text-indigo-400" />
+                        <History className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                         <span>Continue Watching</span>
                       </div>
                       {continueWatching.length > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-400">
+                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-700 dark:text-indigo-400">
                           {continueWatching.length}
                         </span>
                       )}
@@ -616,7 +616,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
                       onClick={() => setIsProfileOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-foreground-muted hover:text-foreground hover:bg-surface-hover rounded-xl transition-colors"
                     >
-                      <SlidersHorizontal className="w-4 h-4 text-emerald-400" />
+                      <SlidersHorizontal className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                       <span>Browse All Titles</span>
                     </Link>
                   </div>
@@ -625,10 +625,10 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
                   <div className="py-2 px-3 border-t border-surface-border/60">
                     <div className="flex items-center justify-between text-[11px] font-semibold text-foreground-muted mb-1.5">
                       <span className="flex items-center gap-1.5">
-                        <Globe className="w-3.5 h-3.5 text-brand-400" />
+                        <Globe className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
                         Audio Language
                       </span>
-                      <span className="text-[10px] uppercase font-mono text-brand-400">
+                      <span className="text-[10px] uppercase font-mono text-brand-600 dark:text-brand-400">
                         {user.preferredLanguage}
                       </span>
                     </div>
@@ -658,7 +658,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
                         signOut();
                         setIsProfileOpen(false);
                       }}
-                      className="w-full flex items-center justify-center gap-1.5 text-xs text-red-400 hover:text-red-300 px-3 py-1.5 rounded-xl hover:bg-red-500/10 transition-colors font-medium"
+                      className="w-full flex items-center justify-center gap-1.5 text-xs text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 px-3 py-1.5 rounded-xl hover:bg-red-500/10 transition-colors font-medium"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       <span>Sign Out</span>
@@ -753,7 +753,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
                   <button
                     type="button"
                     onClick={handleSearchSubmit}
-                    className="w-full py-2.5 text-center text-xs font-semibold text-brand-400"
+                    className="w-full py-2.5 text-center text-xs font-semibold text-brand-600 dark:text-brand-400"
                   >
                     View all results for &ldquo;{searchQuery.trim()}&rdquo; &rarr;
                   </button>
@@ -762,7 +762,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
                 <button
                   type="button"
                   onClick={handleSearchSubmit}
-                  className="w-full py-3 px-3 text-center text-xs text-brand-400 font-semibold"
+                  className="w-full py-3 px-3 text-center text-xs text-brand-600 dark:text-brand-400 font-semibold"
                 >
                   Tap to search full catalog &amp; torrents for &ldquo;{searchQuery.trim()}&rdquo; &rarr;
                 </button>

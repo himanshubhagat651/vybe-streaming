@@ -262,7 +262,7 @@ function SearchContent() {
             <Button
               variant="outline"
               onClick={() => setIsTorrentModalOpen(true)}
-              className="text-xs text-indigo-400 hover:text-indigo-300 border-indigo-500/30 hover:bg-indigo-500/10 shadow-sm"
+              className="text-xs text-indigo-700 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 border-indigo-500/35 hover:bg-indigo-500/10 shadow-sm"
             >
               <Magnet className="w-3.5 h-3.5 mr-1.5" />
               Search Torrents &amp; Magnets for &quot;{initialQuery}&quot;

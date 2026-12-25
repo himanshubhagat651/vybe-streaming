@@ -251,16 +251,16 @@ export function TrailerBackgroundPlayer({
         </div>
       )}
 
-      {/* Cinematic Vignette Gradients */}
+      {/* Cinematic Vignette Gradients (always dark cinema scrim for crisp white overlay contrast) */}
       {aspectRatio === "banner" && (
         <>
-          <div className="hidden sm:block absolute inset-0 bg-gradient-to-t from-background via-background/70 via-40% to-transparent pointer-events-none" />
-          <div className="hidden sm:block absolute inset-0 bg-gradient-to-r from-background via-background/80 to-transparent max-w-4xl 2xl:max-w-6xl pointer-events-none" />
+          <div className="hidden sm:block absolute inset-0 bg-gradient-to-t from-zinc-950/95 via-zinc-950/55 via-45% to-transparent pointer-events-none" />
+          <div className="hidden sm:block absolute inset-0 bg-gradient-to-r from-zinc-950/90 via-zinc-950/45 to-transparent max-w-4xl 2xl:max-w-6xl pointer-events-none" />
         </>
       )}
 
       {aspectRatio === "modal" && (
-        <div className="absolute inset-0 bg-gradient-to-t from-surface via-transparent to-black/40 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-transparent to-black/40 pointer-events-none" />
       )}
 
       {/* Interactive Floating Video Controls (No heavy backdrop-blur overhead) */}

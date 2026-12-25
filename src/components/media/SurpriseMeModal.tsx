@@ -221,7 +221,7 @@ export function SurpriseMeModal({
         {/* Header */}
         <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between border-b border-surface-border shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-surface-hover border border-surface-border flex items-center justify-center text-amber-400">
+            <div className="w-8 h-8 rounded-lg bg-surface-hover border border-surface-border flex items-center justify-center text-amber-600 dark:text-amber-400">
               <Dices className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
             </div>
             <div>
@@ -282,11 +282,11 @@ export function SurpriseMeModal({
               onClick={() => setEliteOnly((prev) => !prev)}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold border vybe-tap ${
                 eliteOnly
-                  ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
+                  ? "bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-600/40 dark:border-amber-500/50"
                   : "bg-surface text-foreground-muted border-surface-border hover:text-foreground"
               }`}
             >
-              <Award className="w-3.5 h-3.5 text-amber-400" />
+              <Award className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
               <span>{eliteOnly ? "IMDb 8.0+ Masterpieces" : "IMDb 7.5+ Acclaimed"}</span>
             </button>
           </div>
@@ -300,7 +300,7 @@ export function SurpriseMeModal({
                 onClick={() => setScope(opt.id)}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border vybe-tap ${
                   scope === opt.id
-                    ? "bg-brand-600/20 text-brand-300 border-brand-500/50"
+                    ? "bg-brand-600/15 text-brand-700 dark:text-brand-300 border-brand-500/45"
                     : "bg-surface text-foreground-muted border-surface-border hover:text-foreground"
                 }`}
               >
@@ -318,7 +318,7 @@ export function SurpriseMeModal({
                 onClick={() => setGenre(g.id)}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border vybe-tap ${
                   genre === g.id
-                    ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
+                    ? "bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-600/40 dark:border-amber-500/50"
                     : "bg-surface text-foreground-muted border-surface-border hover:text-foreground"
                 }`}
               >
@@ -398,7 +398,7 @@ export function SurpriseMeModal({
                       {activeItem.title}
                     </h3>
                     {activeItem.director && (
-                      <p className="text-xs text-brand-400 font-medium mt-0.5">
+                      <p className="text-xs text-brand-600 dark:text-brand-400 font-medium mt-0.5">
                         Directed by {activeItem.director}
                       </p>
                     )}
@@ -424,7 +424,7 @@ export function SurpriseMeModal({
                   {/* Primary Action Row */}
                   <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
                     <Link href={`/watch/${activeItem.type}/${activeItem.tmdbId}`} onClick={onClose}>
-                      <Button size="md" className="bg-zinc-100 hover:bg-white text-zinc-950 font-bold">
+                      <Button size="md" className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-100 dark:hover:bg-white dark:text-zinc-950 font-bold">
                         <Play className="w-4 h-4 fill-current mr-1.5" />
                         <span>Watch Now</span>
                       </Button>
@@ -479,7 +479,7 @@ export function SurpriseMeModal({
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-bold text-foreground truncate">{alt.title}</p>
-                          <p className="text-[10px] text-amber-400 font-semibold mt-0.5">
+                          <p className="text-[10px] text-amber-700 dark:text-amber-400 font-semibold mt-0.5">
                             ★ {alt.rating.toFixed(1)} • {alt.releaseYear || (alt.type === "tv" ? "Series" : "Movie")}
                           </p>
                         </div>

@@ -122,8 +122,8 @@ export default function MovieDetailsPage() {
         ) : (
           <div className="absolute inset-0 bg-gradient-to-br from-brand-950 via-surface to-background opacity-60" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-transparent max-w-4xl" />
+        <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/95 via-zinc-950/60 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-zinc-950/95 via-zinc-950/75 to-transparent max-w-4xl" />
 
         <div className="relative z-10 p-6 md:p-12 flex flex-col md:flex-row gap-8 items-start md:items-end">
           {/* Poster Thumb */}
@@ -136,7 +136,7 @@ export default function MovieDetailsPage() {
           {/* Metadata */}
           <div className="space-y-4 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="brand">Movie</Badge>
+              <Badge variant="brand" className="bg-brand-600/85 text-white border-brand-400/40">Movie</Badge>
               {media.rating > 0 && (
                 <Badge variant="rating">
                   <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
@@ -147,7 +147,7 @@ export default function MovieDetailsPage() {
                 <span className="text-xs text-gray-300 font-medium">{media.releaseYear}</span>
               )}
               {media.runtime && <span className="text-xs text-gray-300">• {media.runtime}</span>}
-              <Badge variant="quality">{media.quality || "4K"}</Badge>
+              <Badge variant="quality" className="bg-black/70 text-zinc-200 border-white/20">{media.quality || "4K"}</Badge>
             </div>
 
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-white">{media.title}</h1>

@@ -216,7 +216,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
             </div>
             <Link
               href="/history"
-              className="text-xs font-semibold text-brand-400 hover:text-brand-300 transition-colors"
+              className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 transition-colors"
             >
               View All History &rarr;
             </Link>
@@ -278,7 +278,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
                   </Link>
 
                   <div className="p-3">
-                    <h3 className="font-bold text-xs text-foreground truncate group-hover:text-brand-400">
+                    <h3 className="font-bold text-xs text-foreground truncate group-hover:text-brand-600 dark:group-hover:text-brand-400">
                       <Link href={watchUrl}>{item.title}</Link>
                     </h3>
                     <p className="text-[10px] text-foreground-muted mt-0.5">

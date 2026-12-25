@@ -200,13 +200,13 @@ export function TorrentFallbackModal({
         {/* Modal Header */}
         <div className="px-5 py-4 border-b border-surface-border flex items-center justify-between bg-surface-hover/30">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 text-indigo-400">
+            <div className="p-2 rounded-xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 text-indigo-700 dark:text-indigo-400">
               <Magnet className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-bold text-foreground text-base leading-tight flex items-center gap-2">
                 <span>Torrent Streams &amp; Magnets</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-400 border border-brand-500/20">
                   P2P Fallback
                 </span>
               </h3>
@@ -228,7 +228,7 @@ export function TorrentFallbackModal({
         {onStreamInBrowser && (
           <div className="px-5 py-3 bg-brand-500/10 border-b border-brand-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 text-foreground">
-              <span className="text-brand-400 font-semibold">⚡ Direct Browser Stream:</span>
+              <span className="text-brand-700 dark:text-brand-400 font-semibold">⚡ Direct Browser Stream:</span>
               <span className="text-foreground-muted hidden sm:inline">
                 Want to play right now without installing any torrent apps?
               </span>
@@ -304,7 +304,7 @@ export function TorrentFallbackModal({
               </div>
             </div>
           ) : error ? (
-            <div className="py-12 flex flex-col items-center justify-center text-center space-y-3 text-rose-400">
+            <div className="py-12 flex flex-col items-center justify-center text-center space-y-3 text-rose-600 dark:text-rose-400">
               <AlertCircle className="w-8 h-8" />
               <p className="text-sm">{error}</p>
             </div>

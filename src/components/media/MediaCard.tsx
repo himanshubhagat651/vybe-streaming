@@ -49,9 +49,9 @@ function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardPr
   const watchUrl = `/watch/${media.type}/${media.tmdbId}`;
 
   const fallbackPosterCard = (
-    <div className="w-full h-full flex flex-col items-center justify-between p-4 text-center bg-gradient-to-br from-brand-950/70 via-surface to-background border-b border-surface-border/50 relative overflow-hidden select-none">
+    <div className="w-full h-full flex flex-col items-center justify-between p-4 text-center bg-gradient-to-br from-brand-50 via-surface to-surface-hover dark:from-brand-950/70 dark:via-surface dark:to-background border-b border-surface-border/50 relative overflow-hidden select-none">
       <div className="w-full flex items-center justify-between z-10 pt-1">
-        <span className="text-[10px] uppercase font-mono font-bold tracking-wider text-brand-400 px-2 py-0.5 rounded-full bg-brand-500/15 border border-brand-500/25">
+        <span className="text-[10px] uppercase font-mono font-bold tracking-wider text-brand-700 dark:text-brand-400 px-2 py-0.5 rounded-full bg-brand-500/15 border border-brand-500/25">
           {media.type === "tv" ? "TV Series" : "Cinema"}
         </span>
         {media.releaseYear && (
@@ -60,7 +60,7 @@ function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardPr
       </div>
 
       <div className="my-auto flex flex-col items-center gap-2 max-w-[92%] z-10">
-        <div className="w-12 h-12 rounded-2xl bg-brand-600/25 text-brand-300 flex items-center justify-center border border-brand-500/25">
+        <div className="w-12 h-12 rounded-2xl bg-brand-600/15 dark:bg-brand-600/25 text-brand-700 dark:text-brand-300 flex items-center justify-center border border-brand-500/25">
           {media.type === "tv" ? <Tv className="w-6 h-6" /> : <Film className="w-6 h-6" />}
         </div>
         <p className="text-sm font-bold text-foreground line-clamp-3 leading-snug tracking-tight">
@@ -74,7 +74,7 @@ function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardPr
       </div>
 
       <div className="w-full text-center z-10 pb-1">
-        <span className="text-[9px] text-brand-400/70 font-mono tracking-widest uppercase">
+        <span className="text-[9px] text-brand-700/80 dark:text-brand-400/70 font-mono tracking-widest uppercase">
           Vybe Stream
         </span>
       </div>
@@ -143,7 +143,7 @@ function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardPr
 
       {/* Clean Minimal Caption Below Poster */}
       <div className="pt-2 px-0.5">
-        <h3 className="font-semibold text-xs sm:text-sm text-foreground group-hover:text-white transition-colors line-clamp-1">
+        <h3 className="font-semibold text-xs sm:text-sm text-foreground group-hover:text-brand-600 dark:group-hover:text-white transition-colors line-clamp-1">
           <Link href={watchUrl}>{media.title}</Link>
         </h3>
         <p className="text-[11px] text-foreground-muted mt-0.5 line-clamp-1">

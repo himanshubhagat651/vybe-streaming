@@ -152,8 +152,8 @@ export default function AnimePage() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-surface-border pb-5">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
-              <span className="text-xs uppercase font-mono tracking-wider text-brand-400 font-semibold flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-brand-400" />
+              <span className="text-xs uppercase font-mono tracking-wider text-brand-700 dark:text-brand-400 font-semibold flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
                 Anime Collection
               </span>
               {totalResults > 0 && (
@@ -167,7 +167,7 @@ export default function AnimePage() {
             </div>
 
             <h1 className="text-3xl md:text-4xl font-black text-foreground flex items-center gap-2.5">
-              <Sparkles className="w-8 h-8 text-brand-400 shrink-0" />
+              <Sparkles className="w-8 h-8 text-brand-600 dark:text-brand-400 shrink-0" />
               <span>Anime Vault</span>
             </h1>
             <p className="text-sm text-foreground-muted mt-1 max-w-2xl">

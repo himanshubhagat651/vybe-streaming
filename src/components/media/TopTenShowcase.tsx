@@ -236,12 +236,12 @@ export function TopTenShowcase({
 
                 {/* Subtitle Under Spotlight Card */}
                 <div className="px-0.5">
-                  <h4 className="font-semibold text-sm sm:text-base text-foreground hover:text-white truncate transition-colors">
+                  <h4 className="font-semibold text-sm sm:text-base text-foreground hover:text-brand-600 dark:hover:text-white truncate transition-colors">
                     <Link href={watchUrl}>{item.title}</Link>
                   </h4>
                   <div className="flex items-center gap-1.5 text-xs text-foreground-muted mt-0.5">
-                    <span className="flex items-center gap-1 font-semibold text-white">
-                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                    <span className="flex items-center gap-1 font-semibold text-foreground">
+                      <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500 dark:fill-amber-400 dark:text-amber-400" />
                       {ratingText}
                     </span>
                     <span>•</span>
@@ -288,7 +288,7 @@ export function TopTenShowcase({
 
                 {/* Subtitle Under Portrait Card */}
                 <div className="px-1">
-                  <h4 className="font-bold text-xs sm:text-sm text-foreground truncate group-hover:text-red-400 transition-colors">
+                  <h4 className="font-bold text-xs sm:text-sm text-foreground truncate group-hover:text-brand-600 dark:group-hover:text-red-400 transition-colors">
                     {item.title}
                   </h4>
                   <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-foreground-muted mt-0.5">

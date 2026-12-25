@@ -167,7 +167,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                   </div>
 
                   {isOpen && item.badge !== undefined && item.badge > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-500/20 text-brand-400">
+                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-500/20 text-brand-700 dark:text-brand-400">
                       {item.badge}
                     </span>
                   )}

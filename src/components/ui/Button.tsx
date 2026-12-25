@@ -44,13 +44,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       primary:
         "bg-brand-600 hover:bg-brand-700 text-white shadow-sm hover:shadow-md",
       secondary:
-        "bg-surface-hover hover:bg-white/10 text-foreground border border-surface-border",
+        "bg-surface-hover hover:bg-black/10 dark:hover:bg-white/10 text-foreground border border-surface-border",
       outline:
         "border border-surface-border hover:bg-surface-hover text-foreground",
       ghost:
         "hover:bg-surface-hover text-foreground-muted hover:text-foreground",
       glass:
-        "bg-white/12 hover:bg-white/20 text-white border border-white/15",
+        "bg-black/45 hover:bg-black/65 dark:bg-white/15 dark:hover:bg-white/25 text-white border border-white/20",
     };
 
     const sizes = {

@@ -204,12 +204,12 @@ function BrowseContent() {
                     : "Entertainment"}
                 </span>
                 {activeRegionObj.alias && (
-                  <span className="text-xs px-2.5 py-1 rounded-full bg-brand-500/15 text-brand-400 border border-brand-500/30 font-mono font-medium">
+                  <span className="text-xs px-2.5 py-1 rounded-full bg-brand-500/15 text-brand-700 dark:text-brand-400 border border-brand-500/30 font-mono font-medium">
                     {activeRegionObj.alias}
                   </span>
                 )}
                 {activeRegionObj.code === "IN" && filterSubLang !== "all" && (
-                  <span className="text-xs px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 font-semibold flex items-center gap-1">
+                  <span className="text-xs px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-400 border border-amber-600/30 dark:border-amber-500/30 font-semibold flex items-center gap-1">
                     <span>{getIndianLanguageByCode(filterSubLang)?.flag}</span>
                     <span>{getIndianLanguageByCode(filterSubLang)?.industry}</span>
                   </span>
@@ -217,7 +217,7 @@ function BrowseContent() {
               </>
             ) : filterGenre.toLowerCase() === "anime" ? (
               <>
-                <Sparkles className="w-7 h-7 text-brand-400" />
+                <Sparkles className="w-7 h-7 text-brand-600 dark:text-brand-400" />
                 <span>
                   {filterType === "tv"
                     ? "Anime Series"
@@ -228,17 +228,17 @@ function BrowseContent() {
               </>
             ) : filterType === "tv" ? (
               <>
-                <Tv className="w-7 h-7 text-brand-400" />
+                <Tv className="w-7 h-7 text-brand-600 dark:text-brand-400" />
                 <span>{filterSort === "trending" ? "Trending TV Series" : "Popular TV Series"}</span>
               </>
             ) : filterType === "movie" ? (
               <>
-                <Film className="w-7 h-7 text-brand-400" />
+                <Film className="w-7 h-7 text-brand-600 dark:text-brand-400" />
                 <span>{filterSort === "trending" ? "Trending Movies" : "Popular Movies"}</span>
               </>
             ) : (
               <>
-                <Sparkles className="w-7 h-7 text-brand-400" />
+                <Sparkles className="w-7 h-7 text-brand-600 dark:text-brand-400" />
                 <span>{filterSort === "trending" ? "Trending Entertainment" : "Popular Entertainment"}</span>
               </>
             )}
@@ -340,7 +340,7 @@ function BrowseContent() {
                 onClick={() => handleGenreChange("all")}
                 className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
                   filterGenre === "all"
-                    ? "bg-brand-600/15 text-brand-400 border border-brand-500/40 font-semibold"
+                    ? "bg-brand-600/15 text-brand-700 dark:text-brand-400 border border-brand-500/40 font-semibold"
                     : "bg-surface text-foreground-muted hover:text-foreground border border-surface-border"
                 }`}
               >
@@ -352,7 +352,7 @@ function BrowseContent() {
                   onClick={() => handleGenreChange(g.slug)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap vybe-tap ${
                     filterGenre === g.slug
-                      ? "bg-brand-600/15 text-brand-400 border border-brand-500/40 font-semibold"
+                      ? "bg-brand-600/15 text-brand-700 dark:text-brand-400 border border-brand-500/40 font-semibold"
                       : "bg-surface text-foreground-muted hover:text-foreground border border-surface-border"
                   }`}
                 >

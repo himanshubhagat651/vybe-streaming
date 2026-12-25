@@ -160,8 +160,8 @@ export default function TvDetailsPage() {
         ) : (
           <div className="absolute inset-0 bg-gradient-to-br from-brand-950 via-surface to-background opacity-60" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-transparent max-w-4xl" />
+        <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/95 via-zinc-950/60 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-zinc-950/95 via-zinc-950/75 to-transparent max-w-4xl" />
 
         <div className="relative z-10 p-6 md:p-12 flex flex-col md:flex-row gap-8 items-start md:items-end">
           {/* Poster Thumb */}
@@ -174,7 +174,7 @@ export default function TvDetailsPage() {
           {/* Metadata */}
           <div className="space-y-4 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="brand">TV Series</Badge>
+              <Badge variant="brand" className="bg-brand-600/85 text-white border-brand-400/40">TV Series</Badge>
               {media.rating > 0 && (
                 <Badge variant="rating">
                   <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
@@ -185,7 +185,7 @@ export default function TvDetailsPage() {
                 <span className="text-xs text-gray-300 font-medium">{media.releaseYear}</span>
               )}
               {media.runtime && <span className="text-xs text-gray-300">• {media.runtime}</span>}
-              <Badge variant="quality">{media.quality || "4K"}</Badge>
+              <Badge variant="quality" className="bg-black/70 text-zinc-200 border-white/20">{media.quality || "4K"}</Badge>
             </div>
 
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-white">{media.title}</h1>
@@ -297,7 +297,7 @@ export default function TvDetailsPage() {
                       <img src={ep.thumbnailUrl} alt={ep.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
                     ) : (
                       <div className="w-full h-full bg-surface-hover flex items-center justify-center">
-                        <Tv className="w-5 h-5 text-white/30" />
+                        <Tv className="w-5 h-5 text-foreground-muted/50" />
                       </div>
                     )}
                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
@@ -310,8 +310,8 @@ export default function TvDetailsPage() {
                     )}
                   </div>
                   <div className="flex-1 min-w-0 space-y-1">
-                    <span className="text-xs font-mono font-bold text-brand-400">EP {ep.episodeNumber}</span>
-                    <h4 className="text-sm font-semibold text-foreground truncate group-hover:text-brand-400 transition-colors">
+                    <span className="text-xs font-mono font-bold text-brand-600 dark:text-brand-400">EP {ep.episodeNumber}</span>
+                    <h4 className="text-sm font-semibold text-foreground truncate group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
                       {ep.title}
                     </h4>
                     {ep.overview && (

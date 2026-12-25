@@ -282,7 +282,7 @@ function WatchPageContent() {
                 <h1 className="text-2xl sm:text-3xl font-black text-foreground">
                   {media.title}
                   {media.type === "tv" && (
-                    <span className="text-brand-400 font-semibold text-xl ml-2">
+                    <span className="text-brand-600 dark:text-brand-400 font-semibold text-xl ml-2">
                       (S{activeSeason} E{activeEpisode})
                     </span>
                   )}

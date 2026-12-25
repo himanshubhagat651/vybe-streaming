@@ -59,15 +59,15 @@ export function AuthModal() {
         if (e.target === e.currentTarget) closeAuthModal();
       }}
     >
-      <div className="relative w-full max-w-md bg-vybe-surface border border-white/10 rounded-2xl shadow-2xl p-6 sm:p-8 overflow-hidden text-vybe-fg">
+      <div className="relative w-full max-w-md bg-surface border border-surface-border rounded-2xl shadow-2xl p-6 sm:p-8 overflow-hidden text-foreground animate-panelReveal">
         {/* Glow Accent */}
-        <div className="absolute -top-24 -right-24 w-48 h-48 bg-violet-600/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-24 -right-24 w-48 h-48 bg-violet-600/15 dark:bg-violet-600/20 rounded-full blur-3xl pointer-events-none" />
 
         {/* Close Button */}
         <button
           type="button"
           onClick={closeAuthModal}
-          className="absolute top-5 right-5 p-2 text-white/50 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
+          className="absolute top-5 right-5 p-2 text-foreground-muted hover:text-foreground rounded-lg hover:bg-surface-hover vybe-tap"
           aria-label="Close modal"
         >
           <X className="w-5 h-5" />
@@ -76,17 +76,17 @@ export function AuthModal() {
         {/* Header */}
         <div className="mb-6">
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-2xl font-black tracking-tight text-white flex items-center gap-1.5">
+            <span className="text-2xl font-black tracking-tight text-foreground flex items-center gap-1.5">
               <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center text-white text-sm font-black shadow-lg shadow-violet-600/30">
                 V
               </span>
               VYBE
             </span>
           </div>
-          <h2 id="auth-modal-title" className="text-xl font-bold text-white">
+          <h2 id="auth-modal-title" className="text-xl font-bold text-foreground">
             {tab === "signin" ? "Sign in to your account" : "Create your VYBE account"}
           </h2>
-          <p className="text-xs text-white/60 mt-1">
+          <p className="text-xs text-foreground-muted mt-1">
             {tab === "signin"
               ? "Access your saved watchlist, playback progress, and preferences."
               : "Synchronize your streaming experience across devices."}
@@ -94,7 +94,7 @@ export function AuthModal() {
         </div>
 
         {/* Form Tabs */}
-        <div className="flex border-b border-white/10 mb-5">
+        <div className="flex border-b border-surface-border mb-5">
           <button
             type="button"
             onClick={() => {
@@ -103,8 +103,8 @@ export function AuthModal() {
             }}
             className={`flex-1 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
               tab === "signin"
-                ? "border-violet-500 text-violet-400"
-                : "border-transparent text-white/50 hover:text-white"
+                ? "border-violet-600 dark:border-violet-500 text-violet-700 dark:text-violet-400"
+                : "border-transparent text-foreground-muted hover:text-foreground"
             }`}
           >
             Sign In
@@ -117,8 +117,8 @@ export function AuthModal() {
             }}
             className={`flex-1 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
               tab === "signup"
-                ? "border-violet-500 text-violet-400"
-                : "border-transparent text-white/50 hover:text-white"
+                ? "border-violet-600 dark:border-violet-500 text-violet-700 dark:text-violet-400"
+                : "border-transparent text-foreground-muted hover:text-foreground"
             }`}
           >
             Create Account
@@ -126,7 +126,7 @@ export function AuthModal() {
         </div>
 
         {errorMsg && (
-          <div className="mb-4 p-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
+          <div className="mb-4 p-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs">
             {errorMsg}
           </div>
         )}
@@ -134,47 +134,47 @@ export function AuthModal() {
         <form onSubmit={handleSubmit} className="space-y-4">
           {tab === "signup" && (
             <div>
-              <label className="block text-xs font-medium text-white/70 mb-1">Username</label>
+              <label className="block text-xs font-medium text-foreground-muted mb-1">Username</label>
               <div className="relative">
-                <User className="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
+                <User className="w-4 h-4 text-foreground-muted absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   required
                   placeholder="e.g. Cinephile99"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs text-white placeholder-white/30 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-colors"
+                  className="w-full pl-9 pr-3 py-2.5 bg-surface-hover border border-surface-border rounded-xl text-xs text-foreground placeholder:text-foreground-muted/70 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-colors"
                 />
               </div>
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-medium text-white/70 mb-1">Email Address</label>
+            <label className="block text-xs font-medium text-foreground-muted mb-1">Email Address</label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-foreground-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="email"
                 required
                 placeholder="you@domain.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs text-white placeholder-white/30 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-colors"
+                className="w-full pl-9 pr-3 py-2.5 bg-surface-hover border border-surface-border rounded-xl text-xs text-foreground placeholder:text-foreground-muted/70 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-colors"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-white/70 mb-1">Password</label>
+            <label className="block text-xs font-medium text-foreground-muted mb-1">Password</label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-foreground-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="password"
                 required
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs text-white placeholder-white/30 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-colors"
+                className="w-full pl-9 pr-3 py-2.5 bg-surface-hover border border-surface-border rounded-xl text-xs text-foreground placeholder:text-foreground-muted/70 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-colors"
               />
             </div>
           </div>
@@ -195,9 +195,9 @@ export function AuthModal() {
           </button>
         </form>
 
-        <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-center text-[11px] text-white/40">
+        <div className="mt-6 pt-4 border-t border-surface-border flex items-center justify-center text-[11px] text-foreground-muted">
           <span className="flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-brand-400" />
+            <ShieldCheck className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
             Secure Encrypted Streaming Account
           </span>
         </div>

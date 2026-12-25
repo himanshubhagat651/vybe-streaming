@@ -88,8 +88,12 @@ export function MediaModal({ media, onClose }: MediaModalProps) {
                 <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                 {media.rating.toFixed(1)}
               </Badge>
-              <Badge variant="brand">{media.type === "tv" ? "TV Series" : "Movie"}</Badge>
-              <Badge variant="quality">{media.quality || "4K"}</Badge>
+              <Badge variant="brand" className="bg-brand-600/85 text-white border-brand-400/40">
+                {media.type === "tv" ? "TV Series" : "Movie"}
+              </Badge>
+              <Badge variant="quality" className="bg-black/70 text-zinc-200 border-white/20">
+                {media.quality || "4K"}
+              </Badge>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-white drop-shadow-md">{media.title}</h2>
           </div>

@@ -210,7 +210,7 @@ export function RegionTabBar({
                     <div className="flex items-center gap-3">
                       <span className="text-2xl">{region.flag}</span>
                       <div>
-                        <p className="text-xs font-bold text-foreground group-hover:text-brand-400 transition-colors">
+                        <p className="text-xs font-bold text-foreground group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
                           {region.name}
                         </p>
                         {region.alias && (
@@ -220,7 +220,7 @@ export function RegionTabBar({
                         )}
                       </div>
                     </div>
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-400 group-hover:text-brand-300">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 dark:text-brand-400 group-hover:text-brand-700 dark:group-hover:text-brand-300">
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add Tab</span>
                     </span>

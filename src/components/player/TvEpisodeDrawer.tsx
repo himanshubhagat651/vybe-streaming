@@ -147,7 +147,7 @@ export function TvEpisodeDrawer({
                     />
                   ) : (
                     <div className="w-full h-full bg-surface-hover flex items-center justify-center">
-                      <Tv className="w-5 h-5 text-white/30" />
+                      <Tv className="w-5 h-5 text-foreground-muted/50" />
                     </div>
                   )}
                   <div
@@ -174,7 +174,7 @@ export function TvEpisodeDrawer({
                 {/* Episode Info */}
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono font-bold text-brand-400">
+                    <span className="text-xs font-mono font-bold text-brand-600 dark:text-brand-400">
                       EP {ep.episodeNumber}
                     </span>
                     {isPlaying && (
@@ -184,7 +184,7 @@ export function TvEpisodeDrawer({
                     )}
                   </div>
 
-                  <h4 className="text-sm font-semibold text-foreground truncate group-hover:text-brand-400 transition-colors">
+                  <h4 className="text-sm font-semibold text-foreground truncate group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
                     {ep.title}
                   </h4>
 

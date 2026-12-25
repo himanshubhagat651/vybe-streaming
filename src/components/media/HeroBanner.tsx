@@ -83,7 +83,7 @@ export function HeroBanner({ media, items, onOpenInfo, externalPause = false }: 
           aspectRatio="banner"
         />
         {/* Subtle mobile bottom fade into card body */}
-        <div className="sm:hidden absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-surface-card to-transparent pointer-events-none" />
+        <div className="sm:hidden absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-surface to-transparent pointer-events-none" />
       </div>
 
       {/* Hero Content Overlay */}
@@ -92,29 +92,29 @@ export function HeroBanner({ media, items, onOpenInfo, externalPause = false }: 
         className="relative sm:absolute sm:inset-0 flex flex-col justify-end p-4 xs:p-5 sm:p-8 md:p-12 2xl:p-16 max-w-full sm:max-w-2xl md:max-w-3xl 2xl:max-w-4xl space-y-2.5 sm:space-y-3 z-10 pointer-events-auto sm:pointer-events-none bg-surface sm:bg-transparent animate-heroSlide"
       >
         {/* Quiet Film Metadata Line */}
-        <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-medium text-zinc-300 pointer-events-auto">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-medium text-foreground-muted sm:text-zinc-300 pointer-events-auto">
           {activeMedia.releaseYear && <span>{activeMedia.releaseYear}</span>}
           {activeMedia.rating > 0 && (
-            <span className="inline-flex items-center gap-1 text-amber-400 font-semibold">
-              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+            <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 sm:text-amber-400 font-semibold">
+              <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500 sm:fill-amber-400 sm:text-amber-400" />
               {activeMedia.rating.toFixed(1)}
             </span>
           )}
           {activeMedia.genres && activeMedia.genres.length > 0 && (
-            <span className="text-zinc-400">
+            <span className="text-foreground-muted sm:text-zinc-300">
               {activeMedia.genres.slice(0, 3).join(", ")}
             </span>
           )}
         </div>
 
         {/* Display Title */}
-        <h1 className="font-display text-2xl xs:text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.04] line-clamp-2">
+        <h1 className="font-display text-2xl xs:text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-foreground sm:text-white leading-[1.04] line-clamp-2">
           {activeMedia.title}
         </h1>
 
         {/* Overview Description */}
         {activeMedia.overview && (
-          <p className="text-xs sm:text-sm md:text-base text-zinc-300 line-clamp-2 sm:line-clamp-3 leading-relaxed max-w-xl">
+          <p className="text-xs sm:text-sm md:text-base text-foreground-muted sm:text-zinc-200 line-clamp-2 sm:line-clamp-3 leading-relaxed max-w-xl">
             {activeMedia.overview}
           </p>
         )}
@@ -124,7 +124,7 @@ export function HeroBanner({ media, items, onOpenInfo, externalPause = false }: 
           <Link href={watchUrl} className="flex-1 min-w-[115px] sm:flex-none">
             <Button
               size="md"
-              className="w-full sm:w-auto h-10 sm:h-11 px-4 sm:px-6 bg-zinc-100 hover:bg-white text-zinc-950 font-bold justify-center whitespace-nowrap rounded-lg shadow-md"
+              className="w-full sm:w-auto h-10 sm:h-11 px-4 sm:px-6 bg-zinc-900 hover:bg-zinc-800 text-white sm:bg-zinc-100 sm:hover:bg-white sm:text-zinc-950 dark:bg-zinc-100 dark:hover:bg-white dark:text-zinc-950 font-bold justify-center whitespace-nowrap rounded-lg shadow-md"
             >
               <Play className="w-4 h-4 fill-current mr-1.5 shrink-0" />
               <span>Watch Now</span>
@@ -136,7 +136,7 @@ export function HeroBanner({ media, items, onOpenInfo, externalPause = false }: 
               size="md"
               variant="glass"
               onClick={() => onOpenInfo(activeMedia)}
-              className="flex-1 min-w-[95px] sm:flex-none h-10 sm:h-11 px-4 sm:px-5 bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs sm:text-sm font-semibold justify-center whitespace-nowrap rounded-lg"
+              className="flex-1 min-w-[95px] sm:flex-none h-10 sm:h-11 px-4 sm:px-5 bg-surface-hover hover:bg-black/10 text-foreground border border-surface-border sm:bg-white/20 sm:hover:bg-white/30 sm:text-white sm:border-white/25 dark:bg-white/15 dark:hover:bg-white/25 dark:text-white dark:border-white/20 text-xs sm:text-sm font-semibold justify-center whitespace-nowrap rounded-lg"
             >
               <Info className="w-4 h-4 mr-1.5 shrink-0" />
               <span>Details</span>
@@ -145,7 +145,7 @@ export function HeroBanner({ media, items, onOpenInfo, externalPause = false }: 
 
           {/* Mobile slide indicator pills neatly aligned on the right */}
           {spotlightItems.length > 1 && (
-            <div className="flex sm:hidden items-center gap-1 bg-black/60 backdrop-blur-md px-2.5 py-2 rounded-full border border-white/10 ml-auto shrink-0">
+            <div className="flex sm:hidden items-center gap-1 bg-surface-hover dark:bg-black/60 backdrop-blur-md px-2.5 py-2 rounded-full border border-surface-border dark:border-white/10 ml-auto shrink-0">
               {spotlightItems.map((_, idx) => (
                 <button
                   key={idx}
@@ -153,8 +153,8 @@ export function HeroBanner({ media, items, onOpenInfo, externalPause = false }: 
                   aria-label={`Go to slide ${idx + 1}`}
                   className={`h-1.5 rounded-full transition-all duration-300 ${
                     idx === currentIndex
-                      ? "w-4 bg-brand-400 shadow-md shadow-brand-400/50"
-                      : "w-1.5 bg-white/30"
+                      ? "w-4 bg-brand-600 dark:bg-brand-400 shadow-md"
+                      : "w-1.5 bg-zinc-400 dark:bg-white/30"
                   }`}
                 />
               ))}

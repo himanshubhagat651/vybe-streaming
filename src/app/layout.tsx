@@ -55,7 +55,7 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://vidlink.pro" />
         <link rel="dns-prefetch" href="https://www.youtube-nocookie.com" />
       </head>
-      <body className="min-h-screen flex flex-col bg-background text-foreground antialiased font-sans selection:bg-brand-600/30 selection:text-white">
+      <body className="min-h-screen flex flex-col bg-background text-foreground antialiased font-sans selection:bg-brand-600/25 selection:text-foreground">
         <ThemeProvider>
           <AuthProvider>
             <UserDataProvider>
