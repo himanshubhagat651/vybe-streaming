@@ -37,7 +37,8 @@ function WatchPageContent() {
   const [media, setMedia] = useState<MediaItem | null>(null);
   const [activeSeason, setActiveSeason] = useState(initialSeason);
   const [activeEpisode, setActiveEpisode] = useState(initialEpisode);
-  const [activeSeasonData, setActiveSeasonData] = useState<Season | null>(null);
+  const [seasonCache, setSeasonCache] = useState<Record<number, Season>>({});
+  const [isLoadingSeason, setIsLoadingSeason] = useState(false);
   const [recommendations, setRecommendations] = useState<MediaItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,9 +47,15 @@ function WatchPageContent() {
   const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
+    setActiveSeason(initialSeason);
+    setActiveEpisode(initialEpisode);
+  }, [rawId, initialSeason, initialEpisode]);
+
+  useEffect(() => {
     let isMounted = true;
     setIsLoading(true);
     setError(null);
+    setSeasonCache({});
 
     Promise.all([
       fetchDetails(rawId, mediaType),
@@ -60,11 +67,27 @@ function WatchPageContent() {
         setRecommendations((trendingData.results || []).filter((m) => String(m.tmdbId) !== rawId));
 
         if (mediaType === "tv") {
-          fetchSeasonEpisodes(rawId, initialSeason)
-            .then((sData) => {
-              if (isMounted) setActiveSeasonData(sData);
-            })
-            .catch(() => {});
+          const initialCache: Record<number, Season> = {};
+          (item?.seasons || []).forEach((s) => {
+            if (s.episodes && s.episodes.length > 0) {
+              initialCache[s.seasonNumber] = s;
+            }
+          });
+          setSeasonCache(initialCache);
+
+          if (!initialCache[initialSeason]) {
+            setIsLoadingSeason(true);
+            fetchSeasonEpisodes(rawId, initialSeason)
+              .then((sData) => {
+                if (isMounted && sData) {
+                  setSeasonCache((prev) => ({ ...prev, [sData.seasonNumber]: sData }));
+                }
+              })
+              .catch(() => {})
+              .finally(() => {
+                if (isMounted) setIsLoadingSeason(false);
+              });
+          }
         }
       })
       .catch((err) => {
@@ -123,6 +146,19 @@ function WatchPageContent() {
     }
   };
 
+  const ensureSeasonLoaded = (s: number) => {
+    if (seasonCache[s]?.episodes?.length) return;
+    setIsLoadingSeason(true);
+    fetchSeasonEpisodes(rawId, s)
+      .then((data) => {
+        if (data) {
+          setSeasonCache((prev) => ({ ...prev, [s]: data }));
+        }
+      })
+      .catch(() => {})
+      .finally(() => setIsLoadingSeason(false));
+  };
+
   const handleEpisodeChange = (s: number, e: number) => {
     setActiveSeason(s);
     setActiveEpisode(e);
@@ -132,11 +168,7 @@ function WatchPageContent() {
       url.searchParams.set("e", String(e));
       window.history.replaceState(null, "", url.toString());
     }
-    if (!activeSeasonData || activeSeasonData.seasonNumber !== s) {
-      fetchSeasonEpisodes(rawId, s).then((data) => {
-        if (data) setActiveSeasonData(data);
-      }).catch(() => {});
-    }
+    ensureSeasonLoaded(s);
     if (window.innerWidth < 1024) {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -175,10 +207,12 @@ function WatchPageContent() {
   }
 
   const actualTmdbId = media.tmdbId || tmdbIdNum;
-  const rawSeasons = media.seasons && media.seasons.length > 0 ? media.seasons : activeSeasonData ? [activeSeasonData] : [];
+  const cachedList = Object.values(seasonCache).sort((a, b) => a.seasonNumber - b.seasonNumber);
+  const rawSeasons = media.seasons && media.seasons.length > 0 ? media.seasons : cachedList;
   const seasonsToRender = rawSeasons.map((s) => {
-    if (activeSeasonData && s.seasonNumber === activeSeasonData.seasonNumber) {
-      return activeSeasonData;
+    const cached = seasonCache[s.seasonNumber];
+    if (cached && cached.episodes && cached.episodes.length > 0) {
+      return cached;
     }
     return s;
   });
@@ -325,6 +359,8 @@ function WatchPageContent() {
               seasons={seasonsToRender}
               activeSeason={activeSeason}
               activeEpisode={activeEpisode}
+              isLoadingSeason={isLoadingSeason}
+              onSelectSeason={ensureSeasonLoaded}
               onSelectEpisode={handleEpisodeChange}
             />
           </div>

@@ -49,9 +49,13 @@ export default function TvDetailsPage() {
         if (!isMounted) return;
         setMedia(item);
         if (item?.seasons && item.seasons.length > 0) {
-          const firstSeasonNum = item.seasons[0].seasonNumber;
-          setSelectedSeasonNumber(firstSeasonNum);
-          loadSeason(rawId, firstSeasonNum);
+          const firstSeason = item.seasons[0];
+          setSelectedSeasonNumber(firstSeason.seasonNumber);
+          if (firstSeason.episodes && firstSeason.episodes.length > 0) {
+            setActiveSeasonData(firstSeason);
+          } else {
+            loadSeason(rawId, firstSeason.seasonNumber);
+          }
         } else {
           setSelectedSeasonNumber(1);
           loadSeason(rawId, 1);
@@ -85,6 +89,11 @@ export default function TvDetailsPage() {
 
   const handleSeasonChange = (num: number) => {
     setSelectedSeasonNumber(num);
+    const preloaded = media?.seasons?.find((s) => s.seasonNumber === num);
+    if (preloaded && preloaded.episodes && preloaded.episodes.length > 0) {
+      setActiveSeasonData(preloaded);
+      return;
+    }
     loadSeason(rawId, num);
   };
 

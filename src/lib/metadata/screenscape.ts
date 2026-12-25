@@ -7,6 +7,11 @@ import screenscapeSnapshot from "../data/screenscapeSnapshot.json";
 
 const SCREENSCAPE_BASE_API = "https://web.screenscape.fun/api";
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
+const CINEMETA_BASE = "https://v3-cinemeta.strem.io";
+
+// Module-level warm caches shared across serverless requests
+const imdbIdCache = new Map<string, string>();
+const cinemetaMetaCache = new Map<string, { item: Partial<MediaItem>; seasons: Season[] }>();
 
 const PRIMARY_HEADERS: Record<string, string> = {
   "User-Agent":
@@ -689,61 +694,408 @@ export class ScreenScapeProvider implements MetadataProvider {
     };
   }
 
+  private inferAnimeTag(title: string, genres: string[], raw?: any): string[] {
+    const out = [...genres];
+    const isAnime =
+      raw?.original_language === "ja" ||
+      (Array.isArray(raw?.origin_country) && raw.origin_country.includes("JP")) ||
+      [
+        "edgerunners",
+        "apothecary",
+        "titan",
+        "slayer",
+        "kaisen",
+        "death note",
+        "piece",
+        "naruto",
+        "solo leveling",
+        "chainsaw",
+        "spirited away",
+        "your name",
+        "doraemon",
+        "bleach",
+        "dragon ball",
+        "hunter x hunter",
+      ].some((kw) => title.toLowerCase().includes(kw));
+
+    if (isAnime && !out.some((g) => g.toLowerCase() === "anime")) {
+      out.unshift("Anime");
+    }
+    return out;
+  }
+
+  private async resolveImdbId(
+    tmdbId: number,
+    mediaType: "movie" | "tv",
+    titleHint?: string
+  ): Promise<string | null> {
+    if (!Number.isFinite(tmdbId) || tmdbId <= 0) return null;
+    const cacheKey = `${mediaType}-${tmdbId}`;
+    const cached = imdbIdCache.get(cacheKey);
+    if (cached) return cached;
+
+    // 1. Check local catalog + DEMO_MEDIA synchronously (0ms)
+    const local = [...this.getLocalCatalogPool(), ...DEMO_MEDIA].find(
+      (m) => m.tmdbId === tmdbId && m.type === mediaType && m.imdbId
+    );
+    if (local?.imdbId) {
+      imdbIdCache.set(cacheKey, local.imdbId);
+      return local.imdbId;
+    }
+
+    // 2. Query Wikidata SPARQL (P4983 for TV / P4947 for Movie -> P345 IMDb ID) and ARM (for anime/TV)
+    const wdProp = mediaType === "tv" ? "P4983" : "P4947";
+    const wdUrl = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(
+      `SELECT ?imdb WHERE { ?item wdt:${wdProp} "${tmdbId}" . ?item wdt:P345 ?imdb . } LIMIT 1`
+    )}`;
+
+    const lookups: Array<Promise<string | null>> = [
+      fetch(wdUrl, {
+        headers: { "User-Agent": "VybeStream/1.0", Accept: "application/sparql-results+json" },
+        signal: AbortSignal.timeout(3500),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          const val = d?.results?.bindings?.[0]?.imdb?.value;
+          return typeof val === "string" && val.startsWith("tt") ? val : null;
+        })
+        .catch(() => null),
+    ];
+
+    if (mediaType === "tv") {
+      lookups.push(
+        fetch(`https://arm.haglund.dev/api/v2/themoviedb?id=${tmdbId}`, {
+          signal: AbortSignal.timeout(3500),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((arr) => {
+            const first = Array.isArray(arr) ? arr[0] : arr;
+            return typeof first?.imdb === "string" && first.imdb.startsWith("tt") ? first.imdb : null;
+          })
+          .catch(() => null)
+      );
+    }
+
+    const settled = await Promise.all(lookups);
+    const resolved = settled.find((id): id is string => Boolean(id));
+    if (resolved) {
+      imdbIdCache.set(cacheKey, resolved);
+      return resolved;
+    }
+
+    // 3. Last resort when we know title: match moviedb_id through Cinemeta search
+    if (titleHint) {
+      const matches = await this.searchCinemetaFallback(titleHint, mediaType);
+      const exact = matches.find((m) => m.tmdbId === tmdbId && m.imdbId);
+      if (exact?.imdbId) {
+        imdbIdCache.set(cacheKey, exact.imdbId);
+        return exact.imdbId;
+      }
+    }
+
+    return null;
+  }
+
+  private async fetchCinemetaMeta(
+    imdbId: string,
+    mediaType: "movie" | "tv"
+  ): Promise<{ item: Partial<MediaItem>; seasons: Season[] } | null> {
+    const cacheKey = `${mediaType}-${imdbId}`;
+    const cached = cinemetaMetaCache.get(cacheKey);
+    if (cached) return cached;
+
+    try {
+      const cType = mediaType === "tv" ? "series" : "movie";
+      const res = await fetch(`${CINEMETA_BASE}/meta/${cType}/${encodeURIComponent(imdbId)}.json`, {
+        next: { revalidate: 3600 },
+        signal: AbortSignal.timeout(4500),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const info = data?.meta;
+      if (!info) return null;
+
+      const defaultDuration = info.runtime
+        ? String(info.runtime).replace(/\s*min.*/i, "m")
+        : mediaType === "tv"
+        ? "45m"
+        : undefined;
+      const seriesTitle = info.name || "Untitled";
+      const fallbackThumb = info.background || info.poster || null;
+
+      const seasonBuckets = new Map<number, Map<number, any>>();
+      if (mediaType === "tv" && Array.isArray(info.videos)) {
+        for (const v of info.videos) {
+          const sNum = Number(v.season);
+          const epNum = Number(v.episode ?? v.number);
+          if (!Number.isFinite(sNum) || sNum <= 0 || !Number.isFinite(epNum) || epNum <= 0) {
+            continue;
+          }
+          let epMap = seasonBuckets.get(sNum);
+          if (!epMap) {
+            epMap = new Map();
+            seasonBuckets.set(sNum, epMap);
+          }
+          if (!epMap.has(epNum)) {
+            epMap.set(epNum, {
+              episodeNumber: epNum,
+              title: v.name || `Episode ${epNum}`,
+              overview:
+                v.overview ||
+                v.description ||
+                `${seriesTitle} — Season ${sNum}, Episode ${epNum}`,
+              duration: defaultDuration || "45m",
+              thumbnailUrl: v.thumbnail || fallbackThumb,
+              airDate: v.firstAired || v.released || undefined,
+            });
+          }
+        }
+      }
+
+      const seasons: Season[] = Array.from(seasonBuckets.entries())
+        .sort(([a], [b]) => a - b)
+        .map(([seasonNumber, epMap]) => {
+          const episodes = Array.from(epMap.values()).sort(
+            (a, b) => a.episodeNumber - b.episodeNumber
+          );
+          return {
+            seasonNumber,
+            name: `Season ${seasonNumber}`,
+            overview: "",
+            episodeCount: episodes.length,
+            episodes,
+          };
+        });
+
+      const rawGenres: string[] =
+        Array.isArray(info.genres) && info.genres.length > 0
+          ? info.genres
+          : Array.isArray(info.genre) && info.genre.length > 0
+          ? info.genre
+          : [mediaType === "tv" ? "TV Series" : "Cinema"];
+
+      const cast = Array.isArray(info.cast)
+        ? info.cast.slice(0, 8).map((name: string, idx: number) => ({
+            id: `cm-cast-${idx}`,
+            name,
+            character: "Cast",
+          }))
+        : [];
+
+      const result = {
+        item: {
+          tmdbId: Number(info.moviedb_id) || undefined,
+          imdbId,
+          type: mediaType,
+          title: seriesTitle,
+          overview: info.description || undefined,
+          posterUrl: info.poster || null,
+          backdropUrl: info.background || info.poster || null,
+          rating: parseFloat(info.imdbRating) || 0,
+          releaseYear: info.releaseInfo ? String(info.releaseInfo).slice(0, 4) : undefined,
+          runtime:
+            mediaType === "tv" && seasons.length > 0
+              ? `${seasons.length} Season${seasons.length > 1 ? "s" : ""}`
+              : defaultDuration,
+          genres: this.inferAnimeTag(seriesTitle, rawGenres),
+          cast,
+        },
+        seasons,
+      };
+
+      cinemetaMetaCache.set(cacheKey, result);
+      return result;
+    } catch {
+      return null;
+    }
+  }
+
   public async getDetails(
     id: string | number,
     mediaType: "movie" | "tv"
   ): Promise<MediaItem | null> {
     const cacheKey = `${mediaType}-${id}`;
-    if (this.cache.has(cacheKey)) {
-      return this.cache.get(cacheKey)!;
+    const cached = this.cache.get(cacheKey);
+    if (
+      cached &&
+      (mediaType !== "tv" ||
+        (cached.seasons &&
+          cached.seasons.length > 0 &&
+          cached.seasons.some((s) => s.episodes.length > 0)))
+    ) {
+      return cached;
     }
 
-    if (mediaType === "tv") {
-      const raw = await this.fetchScreenScapeJson(`${SCREENSCAPE_BASE_API}/tv/${id}`);
-      if (raw && (raw.name || raw.title)) {
-        return this.mapScreenScapeItem(raw, "tv");
-      }
-
-      const [tvPop, tvTrend] = await Promise.all([
-        this.fetchScreenScapeJson(`${SCREENSCAPE_BASE_API}/tv/popular`),
-        this.fetchScreenScapeJson(`${SCREENSCAPE_BASE_API}/tv/trending`),
-      ]);
-      for (const ds of [tvPop, tvTrend]) {
-        const found = (ds?.results || []).find((r: any) => String(r.id) === String(id));
-        if (found) return this.mapScreenScapeItem(found, "tv");
-      }
-    } else {
-      const [trendData, popData, nowData] = await Promise.all([
-        this.fetchScreenScapeJson(`${SCREENSCAPE_BASE_API}/movies/trending`),
-        this.fetchScreenScapeJson(`${SCREENSCAPE_BASE_API}/movies/popular`),
-        this.fetchScreenScapeJson(`${SCREENSCAPE_BASE_API}/movies/now-playing`),
-      ]);
-      for (const ds of [trendData, popData, nowData]) {
-        const found = (ds?.results || []).find((r: any) => String(r.id) === String(id));
-        if (found) return this.mapScreenScapeItem(found, "movie");
-      }
-    }
-
-    // Lookup in local ScreenScape snapshot + Indian catalog + DEMO_MEDIA
     const numericId = Number(id);
     const localMatch = this.getLocalCatalogPool().find(
       (m) => (m.tmdbId === numericId || m.id === `${mediaType}-${id}`) && m.type === mediaType
     );
-    if (localMatch) return localMatch;
+    const demo = DEMO_MEDIA.find(
+      (m) => String(m.tmdbId) === String(id) && m.type === mediaType
+    );
 
-    const demo = DEMO_MEDIA.find((m) => String(m.tmdbId) === String(id) && m.type === mediaType);
+    if (mediaType === "tv") {
+      const raw = await this.fetchScreenScapeJson(`${SCREENSCAPE_BASE_API}/tv/${id}`);
+      let baseItem: MediaItem | null =
+        raw && (raw.name || raw.title)
+          ? this.mapScreenScapeItem(raw, "tv")
+          : localMatch || demo || null;
+
+      // Always resolve live multi-season & episode metadata when ScreenScape details are unavailable
+      // or when baseItem came from a local snapshot / single-season stub without episode listings.
+      const needsSeasonEnrichment =
+        !raw ||
+        !baseItem?.seasons?.length ||
+        (baseItem.seasons.length === 1 && baseItem.seasons[0].episodes.length <= 5);
+
+      if (needsSeasonEnrichment && Number.isFinite(numericId) && numericId > 0) {
+        const imdbId =
+          baseItem?.imdbId ||
+          (await this.resolveImdbId(numericId, "tv", baseItem?.title));
+
+        if (imdbId) {
+          const cm = await this.fetchCinemetaMeta(imdbId, "tv");
+          if (cm) {
+            if (baseItem) {
+              const mergedSeasons =
+                raw &&
+                baseItem.seasons &&
+                cm.seasons.length > 0 &&
+                baseItem.seasons.length === cm.seasons.length
+                  ? baseItem.seasons.map((s) => {
+                      const cmSeason = cm.seasons.find(
+                        (cs) => cs.seasonNumber === s.seasonNumber
+                      );
+                      return cmSeason
+                        ? {
+                            ...s,
+                            episodes:
+                              cmSeason.episodes.length > 0 ? cmSeason.episodes : s.episodes,
+                            episodeCount:
+                              cmSeason.episodes.length || s.episodeCount,
+                          }
+                        : s;
+                    })
+                  : cm.seasons.length > 0
+                  ? cm.seasons
+                  : baseItem.seasons;
+
+              baseItem = {
+                ...baseItem,
+                imdbId,
+                overview: baseItem.overview || cm.item.overview,
+                posterUrl: baseItem.posterUrl || cm.item.posterUrl || null,
+                backdropUrl: baseItem.backdropUrl || cm.item.backdropUrl || null,
+                cast: baseItem.cast?.length ? baseItem.cast : cm.item.cast || [],
+                genres:
+                  baseItem.genres?.length &&
+                  baseItem.genres[0] !== "TV Series"
+                    ? baseItem.genres
+                    : cm.item.genres || baseItem.genres,
+                seasons: mergedSeasons,
+                runtime:
+                  mergedSeasons && mergedSeasons.length > 1
+                    ? `${mergedSeasons.length} Seasons`
+                    : baseItem.runtime || cm.item.runtime,
+              };
+            } else {
+              baseItem = {
+                id: `tv-${numericId}`,
+                tmdbId: numericId,
+                imdbId,
+                type: "tv",
+                title: cm.item.title || `TV Series #${id}`,
+                overview: cm.item.overview || "Streaming playback provided via ScreenScape player.",
+                posterUrl: cm.item.posterUrl || null,
+                backdropUrl: cm.item.backdropUrl || null,
+                rating: cm.item.rating || 8.0,
+                voteCount: 1000,
+                releaseYear: cm.item.releaseYear,
+                runtime: cm.item.runtime,
+                quality: "4K",
+                genres: cm.item.genres || ["TV Series"],
+                cast: cm.item.cast || [],
+                seasons: cm.seasons.length > 0 ? cm.seasons : undefined,
+                featured: false,
+              };
+            }
+          }
+        }
+      }
+
+      if (baseItem) {
+        if (numericId > 0) this.cache.set(cacheKey, baseItem);
+        return baseItem;
+      }
+
+      return {
+        id: `tv-${id}`,
+        tmdbId: numericId,
+        type: "tv",
+        title: `TV Series #${id}`,
+        overview: "Streaming playback provided via ScreenScape player.",
+        rating: 8.0,
+        voteCount: 100,
+        quality: "4K",
+        genres: ["TV Series"],
+        cast: [],
+        featured: false,
+      };
+    }
+
+    // Movie details lookup
+    if (localMatch) return localMatch;
     if (demo) return demo;
 
+    const [trendData, popData, nowData] = await Promise.all([
+      this.fetchScreenScapeJson(`${SCREENSCAPE_BASE_API}/movies/trending`),
+      this.fetchScreenScapeJson(`${SCREENSCAPE_BASE_API}/movies/popular`),
+      this.fetchScreenScapeJson(`${SCREENSCAPE_BASE_API}/movies/now-playing`),
+    ]);
+    for (const ds of [trendData, popData, nowData]) {
+      const found = (ds?.results || []).find((r: any) => String(r.id) === String(id));
+      if (found) return this.mapScreenScapeItem(found, "movie");
+    }
+
+    if (Number.isFinite(numericId) && numericId > 0) {
+      const imdbId = await this.resolveImdbId(numericId, "movie");
+      if (imdbId) {
+        const cm = await this.fetchCinemetaMeta(imdbId, "movie");
+        if (cm) {
+          const item: MediaItem = {
+            id: `movie-${numericId}`,
+            tmdbId: numericId,
+            imdbId,
+            type: "movie",
+            title: cm.item.title || `Movie #${id}`,
+            overview: cm.item.overview || "Streaming playback provided via ScreenScape player.",
+            posterUrl: cm.item.posterUrl || null,
+            backdropUrl: cm.item.backdropUrl || null,
+            rating: cm.item.rating || 8.0,
+            voteCount: 1000,
+            releaseYear: cm.item.releaseYear,
+            runtime: cm.item.runtime,
+            quality: "4K",
+            genres: cm.item.genres || ["Cinema"],
+            cast: cm.item.cast || [],
+            featured: false,
+          };
+          this.cache.set(cacheKey, item);
+          return item;
+        }
+      }
+    }
+
     return {
-      id: `${mediaType}-${id}`,
-      tmdbId: Number(id),
-      type: mediaType,
-      title: `${mediaType === "tv" ? "TV Series" : "Movie"} #${id}`,
+      id: `movie-${id}`,
+      tmdbId: numericId,
+      type: "movie",
+      title: `Movie #${id}`,
       overview: "Streaming playback provided via ScreenScape player.",
       rating: 8.0,
       voteCount: 100,
       quality: "4K",
-      genres: [mediaType === "tv" ? "TV Series" : "Cinema"],
+      genres: ["Cinema"],
       cast: [],
       featured: false,
     };
@@ -776,6 +1128,26 @@ export class ScreenScapeProvider implements MetadataProvider {
       };
     }
 
+    // Fallback 1: Live Cinemeta series episodes via IMDb ID resolution
+    const numericId = Number(tvId);
+    const local = [...this.getLocalCatalogPool(), ...DEMO_MEDIA].find(
+      (m) => (m.tmdbId === numericId || m.id === `tv-${tvId}`) && m.type === "tv"
+    );
+    const imdbId =
+      local?.imdbId ||
+      (Number.isFinite(numericId) && numericId > 0
+        ? await this.resolveImdbId(numericId, "tv", local?.title)
+        : null);
+
+    if (imdbId) {
+      const cm = await this.fetchCinemetaMeta(imdbId, "tv");
+      const matchedSeason = cm?.seasons.find((s) => s.seasonNumber === seasonNumber);
+      if (matchedSeason && matchedSeason.episodes.length > 0) {
+        return matchedSeason;
+      }
+    }
+
+    // Fallback 2: ScreenScape TV summary season episode counts (if available)
     const raw = await this.fetchScreenScapeJson(`${SCREENSCAPE_BASE_API}/tv/${tvId}`);
     if (raw) {
       const seasonInfo = (raw.seasons || []).find((s: any) => s.season_number === seasonNumber);
@@ -797,6 +1169,12 @@ export class ScreenScapeProvider implements MetadataProvider {
         episodeCount: epCount,
         episodes,
       };
+    }
+
+    // Fallback 3: DEMO_MEDIA stub if it matches this exact season
+    const demoSeason = local?.seasons?.find((s) => s.seasonNumber === seasonNumber);
+    if (demoSeason && demoSeason.episodes.length > 0) {
+      return demoSeason;
     }
 
     return {
