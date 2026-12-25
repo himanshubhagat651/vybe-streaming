@@ -391,6 +391,100 @@ export class ScreenScapeProvider implements MetadataProvider {
     return { page: 1, totalPages: 1, totalResults: fallback.length, results: fallback };
   }
 
+  private async searchCinemetaFallback(
+    query: string,
+    mediaType: "all" | "movie" | "tv"
+  ): Promise<MediaItem[]> {
+    try {
+      const cleanQ = query.replace(/[:\-]/g, " ").trim();
+      const targets: Array<{ cType: "movie" | "series"; mType: "movie" | "tv" }> =
+        mediaType === "movie"
+          ? [{ cType: "movie", mType: "movie" }]
+          : mediaType === "tv"
+          ? [{ cType: "series", mType: "tv" }]
+          : [
+              { cType: "movie", mType: "movie" },
+              { cType: "series", mType: "tv" },
+            ];
+
+      const rawBatches = await Promise.all(
+        targets.map(async ({ cType, mType }) => {
+          try {
+            const res = await fetch(
+              `https://v3-cinemeta.strem.io/catalog/${cType}/top/search=${encodeURIComponent(
+                cleanQ
+              )}.json`,
+              { signal: AbortSignal.timeout(4500) }
+            );
+            if (!res.ok) return [];
+            const d = await res.json();
+            return (d?.metas || []).slice(0, 6).map((m: any) => ({ ...m, _mType: mType, _cType: cType }));
+          } catch {
+            return [];
+          }
+        })
+      );
+
+      const metas = rawBatches.flat().slice(0, 10);
+      if (metas.length === 0) return [];
+
+      // Resolve moviedb_id (TMDB ID) for each match in parallel
+      const resolved = await Promise.all(
+        metas.map(async (m: any): Promise<MediaItem | null> => {
+          const imdbId = m.imdb_id || m.id;
+          if (!imdbId || !String(imdbId).startsWith("tt")) return null;
+          let tmdbId = 0;
+          let overview = m.description || "Streaming available via VYBE.";
+          let genres: string[] = Array.isArray(m.genre) && m.genre.length > 0 ? m.genre : [m._mType === "tv" ? "TV Series" : "Cinema"];
+          let poster = m.poster || null;
+          let backdrop = m.background || m.poster || null;
+          let rating = parseFloat(m.imdbRating) || 0;
+
+          try {
+            const metaRes = await fetch(
+              `https://v3-cinemeta.strem.io/meta/${m._cType}/${imdbId}.json`,
+              { signal: AbortSignal.timeout(3500) }
+            );
+            if (metaRes.ok) {
+              const md = await metaRes.json();
+              const info = md?.meta;
+              if (info?.moviedb_id) tmdbId = Number(info.moviedb_id);
+              if (info?.description) overview = info.description;
+              if (Array.isArray(info?.genre) && info.genre.length > 0) genres = info.genre;
+              if (info?.poster) poster = info.poster;
+              if (info?.background) backdrop = info.background;
+              if (info?.imdbRating) rating = parseFloat(info.imdbRating) || rating;
+            }
+          } catch {}
+
+          if (!tmdbId) return null;
+
+          return {
+            id: `${m._mType}-${tmdbId}`,
+            tmdbId,
+            imdbId,
+            type: m._mType,
+            title: m.name || "Untitled",
+            overview,
+            posterUrl: poster,
+            backdropUrl: backdrop,
+            rating,
+            voteCount: 100,
+            releaseYear: m.releaseInfo ? String(m.releaseInfo).slice(0, 4) : undefined,
+            quality: "4K",
+            genres,
+            cast: [],
+            featured: false,
+          };
+        })
+      );
+
+      return resolved.filter((x): x is MediaItem => x !== null);
+    } catch {
+      return [];
+    }
+  }
+
   public async search(
     query: string,
     mediaType: "all" | "movie" | "tv" = "all",
@@ -418,25 +512,44 @@ export class ScreenScapeProvider implements MetadataProvider {
       };
     }
 
-    // Fallback search across local ScreenScape snapshot + Indian catalog + DEMO_MEDIA
+    // Score-ranked local search across ScreenScape snapshot + Indian catalog + DEMO_MEDIA
     const norm = (s: string) =>
       s
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .replace(/aa+/g, "a")
-        .replace(/ee+/g, "i")
-        .replace(/oo+/g, "u");
+        .toLowerCase();
+    const normTitleAlt = (s: string) => norm(s).replace(/aa+/g, "a");
+
     const q = norm(query.trim());
+    const qAlt = normTitleAlt(query.trim());
     const pool = this.getLocalCatalogPool();
-    let matched = pool.filter(
-      (m) =>
-        norm(m.title).includes(q) ||
-        (m.overview && norm(m.overview).includes(q)) ||
-        m.genres.some((g) => norm(g).includes(q))
-    );
-    if (mediaType !== "all") {
-      matched = matched.filter((m) => m.type === mediaType);
+
+    const scored = pool
+      .map((m) => {
+        if (mediaType !== "all" && m.type !== mediaType) return null;
+        const t = norm(m.title);
+        const tAlt = normTitleAlt(m.title);
+        let score = 0;
+
+        if (t === q || tAlt === qAlt) score = 100;
+        else if (t.startsWith(q) || tAlt.startsWith(qAlt)) score = 80;
+        else if (t.includes(q) || tAlt.includes(qAlt)) score = 60;
+        else if (m.genres.some((g) => norm(g) === q)) score = 40;
+        else if (m.overview && norm(m.overview).includes(q)) score = 15;
+
+        return score > 0 ? { item: m, score } : null;
+      })
+      .filter((x): x is { item: MediaItem; score: number } => x !== null)
+      .sort((a, b) => b.score - a.score || (b.item.rating || 0) - (a.item.rating || 0));
+
+    let matched = scored.map((s) => s.item);
+
+    // If local snapshot had few/no title matches and live ScreenScape failed, query live Cinemeta
+    if (page === 1 && scored.filter((s) => s.score >= 60).length < 3) {
+      const cinemetaResults = await this.searchCinemetaFallback(query.trim(), mediaType);
+      if (cinemetaResults.length > 0) {
+        matched = this.interleaveUnique([matched, cinemetaResults]);
+      }
     }
 
     const pageSize = 20;

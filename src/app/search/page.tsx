@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Search, Film, Tv, Star, X, AlertCircle, ChevronLeft, ChevronRight, Loader2, Magnet } from "lucide-react";
 import { MediaItem, Genre } from "@/lib/types";
@@ -12,7 +12,7 @@ import { MediaCardSkeleton } from "@/components/ui/Skeleton";
 import { Button } from "@/components/ui/Button";
 import { fetchSearch, fetchGenres } from "@/lib/metadata/client";
 
-export default function SearchPage() {
+function SearchContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get("q") || "";
@@ -97,7 +97,7 @@ export default function SearchPage() {
   };
 
   return (
-    <div className="space-y-8 animate-fadeIn pb-16">
+    <div className="space-y-8 pb-16">
       {/* Search Header Banner */}
       <div className="p-6 md:p-10 rounded-3xl bg-surface border border-surface-border shadow-xl space-y-6">
         <div>
@@ -293,5 +293,24 @@ export default function SearchPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function SearchPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-8 py-6">
+          <div className="h-44 rounded-3xl bg-surface-hover shimmer" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <MediaCardSkeleton key={i} />
+            ))}
+          </div>
+        </div>
+      }
+    >
+      <SearchContent />
+    </Suspense>
   );
 }

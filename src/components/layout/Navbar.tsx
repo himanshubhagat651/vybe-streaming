@@ -56,6 +56,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [autocompleteResults, setAutocompleteResults] = useState<MediaItem[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
 
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -110,25 +111,42 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Debounced search for live autocomplete
+  // Debounced search for live autocomplete with race-condition cancellation
   useEffect(() => {
-    if (searchQuery.trim().length < 2) {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) {
       setAutocompleteResults([]);
+      setIsSearching(false);
       setShowDropdown(false);
       return;
     }
 
+    let isCancelled = false;
+    setIsSearching(true);
+    setShowDropdown(true);
+
     const timer = setTimeout(async () => {
       try {
-        const data = await fetchSearch(searchQuery.trim(), "all", 1);
-        setAutocompleteResults((data.results || []).slice(0, 5));
-        setShowDropdown(true);
+        const data = await fetchSearch(trimmed, "all", 1);
+        if (!isCancelled) {
+          setAutocompleteResults((data.results || []).slice(0, 6));
+          setShowDropdown(true);
+        }
       } catch {
-        setAutocompleteResults([]);
+        if (!isCancelled) {
+          setAutocompleteResults([]);
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsSearching(false);
+        }
       }
-    }, 300);
+    }, 260);
 
-    return () => clearTimeout(timer);
+    return () => {
+      isCancelled = true;
+      clearTimeout(timer);
+    };
   }, [searchQuery]);
 
   // Click outside listener for search & profile
@@ -171,9 +189,9 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
           : "bg-gradient-to-b from-background via-background/75 to-transparent"
       }`}
     >
-      <div className="flex items-center justify-between h-16 px-3.5 sm:px-6 md:px-8 2xl:px-12 max-w-[1920px] 2xl:max-w-[2100px] 3xl:max-w-[2400px] mx-auto gap-4">
-        {/* Left: Sidebar toggle, Brand Logo & Upper Navigation Tabs */}
-        <div className="flex items-center gap-3 xl:gap-5 shrink-0">
+      <div className="flex items-center justify-between h-16 px-3.5 sm:px-6 md:px-8 2xl:px-12 max-w-[1920px] 2xl:max-w-[2100px] 3xl:max-w-[2400px] mx-auto gap-2 md:gap-4">
+        {/* Left: Sidebar toggle, Brand Logo & Compact Upper Navigation Tabs */}
+        <div className="flex items-center gap-2 xl:gap-4 shrink-0">
           <button
             onClick={onToggleSidebar}
             aria-label="Toggle Navigation Sidebar"
@@ -196,29 +214,23 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
             </div>
           </Link>
 
-          {/* Upper Tab Navigation (Movies, TV Shows, Anime, Genres Dropdown, Regions) */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
-            <Link
-              href="/"
-              className="px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors"
-            >
-              Home
-            </Link>
+          {/* Upper Tab Navigation (Visible xl+ so Search bar never gets crushed on laptops) */}
+          <nav className="hidden xl:flex items-center gap-1 whitespace-nowrap">
             <Link
               href="/browse?type=movie"
-              className="px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors"
+              className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors"
             >
               Movies
             </Link>
             <Link
               href="/browse?type=tv"
-              className="px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors"
+              className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors"
             >
               TV Series
             </Link>
             <Link
               href="/anime"
-              className="px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors"
+              className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors"
             >
               Anime
             </Link>
@@ -226,9 +238,9 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
             {/* 🇮🇳 Indian Cinema Upper Tab */}
             <Link
               href="/browse?region=IN"
-              className="px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold text-amber-400/90 hover:text-amber-300 hover:bg-amber-500/10 transition-colors flex items-center gap-1.5 border border-amber-500/20"
+              className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-amber-400/90 hover:text-amber-300 hover:bg-amber-500/10 transition-colors flex items-center gap-1 border border-amber-500/20"
             >
-              <span>🇮🇳 Indian Cinema</span>
+              <span>🇮🇳 Indian</span>
             </Link>
 
             {/* GENRES Upper Tab with Interactive Popover */}
@@ -237,7 +249,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
                 type="button"
                 onClick={() => setIsGenreOpen(!isGenreOpen)}
                 className={cn(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold transition-all",
+                  "flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all",
                   isGenreOpen
                     ? "bg-brand-600/20 text-brand-400 border border-brand-500/40 shadow-sm"
                     : "text-foreground-muted hover:text-foreground hover:bg-surface-hover"
@@ -301,19 +313,11 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
                 </div>
               )}
             </div>
-
-            <Link
-              href="/browse?region=IN"
-              className="px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors flex items-center gap-1.5"
-            >
-              <Globe className="w-3.5 h-3.5 text-brand-400" />
-              <span>Regions</span>
-            </Link>
           </nav>
         </div>
 
-        {/* Center: Search Bar with Autocomplete Dropdown (Desktop) */}
-        <div className="hidden md:flex flex-1 max-w-md xl:max-w-lg mx-2 xl:mx-4 relative" ref={searchContainerRef}>
+        {/* Center: Wide, Generous Search Bar with Autocomplete Dropdown (Desktop & Tablet) */}
+        <div className="hidden md:flex flex-1 min-w-[240px] max-w-md xl:max-w-lg mx-2 xl:mx-4 relative" ref={searchContainerRef}>
           <form onSubmit={handleSearchSubmit} className="relative w-full">
             <input
               ref={searchInputRef}
@@ -321,14 +325,29 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={() => {
-                if (autocompleteResults.length > 0) setShowDropdown(true);
+                if (searchQuery.trim().length >= 2) setShowDropdown(true);
               }}
               placeholder="Search movies, series..."
-              className="w-full h-10 pl-10 pr-20 2xl:pr-28 rounded-full bg-surface/80 border border-surface-border text-sm text-foreground placeholder:text-foreground-muted/60 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition-all shadow-inner"
+              className="w-full h-10 pl-10 pr-24 2xl:pr-32 rounded-full bg-surface/90 border border-surface-border text-sm text-foreground placeholder:text-foreground-muted/60 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition-all shadow-inner"
             />
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
-            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-              <kbd className="hidden 2xl:inline-flex items-center px-2 py-0.5 text-[10px] font-mono text-foreground-muted/70 bg-surface-hover rounded border border-surface-border">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted pointer-events-none" />
+            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              {searchQuery.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setAutocompleteResults([]);
+                    setShowDropdown(false);
+                    searchInputRef.current?.focus();
+                  }}
+                  aria-label="Clear search"
+                  className="p-1 rounded-full text-foreground-muted hover:text-foreground hover:bg-surface-hover"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+              <kbd className="hidden 2xl:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-foreground-muted/70 bg-surface-hover rounded border border-surface-border">
                 ⌘K
               </kbd>
               <button
@@ -342,61 +361,82 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
           </form>
 
           {/* Autocomplete Dropdown Popover */}
-          {showDropdown && autocompleteResults.length > 0 && (
-            <div className="absolute top-12 inset-x-0 rounded-2xl glass-panel shadow-2xl border border-surface-border p-2 z-50 animate-fadeIn">
-              <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-foreground-muted/60 border-b border-surface-border/60">
-                Top Matches
+          {showDropdown && searchQuery.trim().length >= 2 && (
+            <div className="absolute top-12 inset-x-0 rounded-2xl bg-surface shadow-2xl border border-surface-border p-2 z-50">
+              <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-foreground-muted/60 border-b border-surface-border/60 flex items-center justify-between">
+                <span>{isSearching ? "Searching..." : "Top Matches"}</span>
+                {autocompleteResults.length > 0 && (
+                  <span className="text-brand-400">{autocompleteResults.length} shown</span>
+                )}
               </div>
-              <div className="py-1 space-y-1">
-                {autocompleteResults.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={`/watch/${item.type}/${item.tmdbId}`}
-                    onClick={() => setShowDropdown(false)}
-                    className="flex items-center gap-3 p-2 rounded-xl hover:bg-surface-hover transition-colors group"
-                  >
-                    <div className="w-9 h-12 rounded-lg bg-surface-hover shrink-0 overflow-hidden">
-                      <SmartImage
-                        posterUrl={item.posterUrl}
-                        backdropUrl={item.backdropUrl}
-                        alt={item.title}
-                        priority={true}
-                        className="w-full h-full object-cover"
-                        fallback={
-                          <div className="w-full h-full flex items-center justify-center">
-                            {item.type === "tv" ? <Tv className="w-4 h-4 text-foreground-muted" /> : <Film className="w-4 h-4 text-foreground-muted" />}
+
+              {isSearching && autocompleteResults.length === 0 ? (
+                <div className="py-6 text-center text-xs text-foreground-muted">
+                  Searching catalog for &ldquo;{searchQuery.trim()}&rdquo;...
+                </div>
+              ) : autocompleteResults.length > 0 ? (
+                <>
+                  <div className="py-1 space-y-1 max-h-80 overflow-y-auto">
+                    {autocompleteResults.map((item) => (
+                      <Link
+                        key={item.id}
+                        href={`/watch/${item.type}/${item.tmdbId}`}
+                        onClick={() => setShowDropdown(false)}
+                        className="flex items-center gap-3 p-2 rounded-xl hover:bg-surface-hover transition-colors group"
+                      >
+                        <div className="w-9 h-12 rounded-lg bg-surface-hover shrink-0 overflow-hidden">
+                          <SmartImage
+                            posterUrl={item.posterUrl}
+                            backdropUrl={item.backdropUrl}
+                            alt={item.title}
+                            priority={true}
+                            className="w-full h-full object-cover"
+                            fallback={
+                              <div className="w-full h-full flex items-center justify-center">
+                                {item.type === "tv" ? <Tv className="w-4 h-4 text-foreground-muted" /> : <Film className="w-4 h-4 text-foreground-muted" />}
+                              </div>
+                            }
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] uppercase font-mono font-bold text-brand-400">
+                              {item.type === "tv" ? "TV" : "Movie"}
+                            </span>
+                            {item.rating > 0 && (
+                              <span className="flex items-center gap-0.5 text-[10px] text-amber-400 font-semibold">
+                                <Star className="w-2.5 h-2.5 fill-current" />
+                                {item.rating.toFixed(1)}
+                              </span>
+                            )}
+                            {item.releaseYear && (
+                              <span className="text-[10px] text-foreground-muted">{item.releaseYear}</span>
+                            )}
                           </div>
-                        }
-                      />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] uppercase font-mono font-bold text-brand-400">
-                          {item.type === "tv" ? "TV" : "Movie"}
-                        </span>
-                        {item.rating > 0 && (
-                          <span className="flex items-center gap-0.5 text-[10px] text-amber-400 font-semibold">
-                            <Star className="w-2.5 h-2.5 fill-current" />
-                            {item.rating.toFixed(1)}
-                          </span>
-                        )}
-                        {item.releaseYear && (
-                          <span className="text-[10px] text-foreground-muted">{item.releaseYear}</span>
-                        )}
-                      </div>
-                      <p className="text-sm font-semibold text-foreground truncate group-hover:text-brand-400">
-                        {item.title}
-                      </p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-              <button
-                onClick={handleSearchSubmit}
-                className="w-full py-2 text-center text-xs font-semibold text-brand-400 hover:text-brand-300 border-t border-surface-border/60 mt-1 block"
-              >
-                See all results for &ldquo;{searchQuery}&rdquo; &rarr;
-              </button>
+                          <p className="text-sm font-semibold text-foreground truncate group-hover:text-brand-400">
+                            {item.title}
+                          </p>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSearchSubmit}
+                    className="w-full py-2 text-center text-xs font-semibold text-brand-400 hover:text-brand-300 border-t border-surface-border/60 mt-1 block"
+                  >
+                    See all results for &ldquo;{searchQuery}&rdquo; &rarr;
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSearchSubmit}
+                  className="w-full py-4 px-3 text-center text-xs font-semibold text-foreground-muted hover:text-brand-400 transition-colors"
+                >
+                  No instant preview matches — Press Enter or click to search full catalog &amp; torrents for &ldquo;{searchQuery.trim()}&rdquo; &rarr;
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -618,9 +658,9 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
         </div>
       </div>
 
-      {/* Mobile Search Overlay Bar */}
+      {/* Mobile Search Overlay Bar with Live Autocomplete */}
       {isSearchOpenMobile && (
-        <div className="md:hidden px-4 py-3 bg-surface border-b border-surface-border animate-fadeIn">
+        <div className="md:hidden px-4 py-3 bg-surface border-b border-surface-border space-y-2.5">
           <form onSubmit={handleSearchSubmit} className="relative">
             <input
               type="text"
@@ -628,9 +668,22 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search movies, TV shows..."
               autoFocus
-              className="w-full h-11 pl-10 pr-20 rounded-xl bg-background border border-surface-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full h-11 pl-10 pr-24 rounded-xl bg-background border border-surface-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted pointer-events-none" />
+            {searchQuery.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setAutocompleteResults([]);
+                }}
+                aria-label="Clear mobile search"
+                className="absolute right-20 top-1/2 -translate-y-1/2 p-1.5 text-foreground-muted hover:text-foreground"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
             <button
               type="submit"
               className="absolute right-2 top-1/2 -translate-y-1/2 h-8 px-3 text-xs font-semibold rounded-lg bg-brand-600 text-white"
@@ -638,6 +691,63 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
               Search
             </button>
           </form>
+
+          {searchQuery.trim().length >= 2 && (
+            <div className="rounded-xl bg-background border border-surface-border divide-y divide-surface-border/60 max-h-72 overflow-y-auto">
+              {isSearching && autocompleteResults.length === 0 ? (
+                <div className="py-4 text-center text-xs text-foreground-muted">
+                  Searching for &ldquo;{searchQuery.trim()}&rdquo;...
+                </div>
+              ) : autocompleteResults.length > 0 ? (
+                <>
+                  {autocompleteResults.map((item) => (
+                    <Link
+                      key={item.id}
+                      href={`/watch/${item.type}/${item.tmdbId}`}
+                      onClick={() => {
+                        setIsSearchOpenMobile(false);
+                        setShowDropdown(false);
+                      }}
+                      className="flex items-center gap-3 p-2.5 hover:bg-surface-hover transition-colors"
+                    >
+                      <div className="w-8 h-11 rounded-md bg-surface-hover shrink-0 overflow-hidden">
+                        <SmartImage
+                          posterUrl={item.posterUrl}
+                          backdropUrl={item.backdropUrl}
+                          alt={item.title}
+                          priority={true}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-bold text-foreground truncate">{item.title}</p>
+                        <p className="text-[10px] text-foreground-muted">
+                          {item.type === "tv" ? "TV Series" : "Movie"}
+                          {item.releaseYear ? ` • ${item.releaseYear}` : ""}
+                          {item.rating > 0 ? ` • ★ ${item.rating.toFixed(1)}` : ""}
+                        </p>
+                      </div>
+                    </Link>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={handleSearchSubmit}
+                    className="w-full py-2.5 text-center text-xs font-semibold text-brand-400"
+                  >
+                    View all results for &ldquo;{searchQuery.trim()}&rdquo; &rarr;
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSearchSubmit}
+                  className="w-full py-3 px-3 text-center text-xs text-brand-400 font-semibold"
+                >
+                  Tap to search full catalog &amp; torrents for &ldquo;{searchQuery.trim()}&rdquo; &rarr;
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
       {/* Interactive Surprise Me Modal */}
