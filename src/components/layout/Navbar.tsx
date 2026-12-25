@@ -185,8 +185,8 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
     <header
       className={`sticky top-0 z-40 w-full transition-colors duration-200 ${
         isScrolled
-          ? "bg-background/95 md:bg-background/85 md:backdrop-blur-md border-b border-surface-border shadow-md"
-          : "bg-gradient-to-b from-background via-background/75 to-transparent"
+          ? "bg-background border-b border-surface-border shadow-md"
+          : "bg-gradient-to-b from-background to-transparent"
       }`}
     >
       <div className="flex items-center justify-between h-16 px-3.5 sm:px-6 md:px-8 2xl:px-12 max-w-[1920px] 2xl:max-w-[2100px] 3xl:max-w-[2400px] mx-auto gap-2 md:gap-4">
@@ -267,7 +267,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
 
               {/* Genres Popover Menu */}
               {isGenreOpen && (
-                <div className="absolute top-11 left-0 w-80 sm:w-96 p-3.5 rounded-3xl glass-panel shadow-2xl border border-surface-border bg-surface/95 backdrop-blur-2xl z-50 animate-fadeIn space-y-2">
+                <div className="absolute top-11 left-0 w-80 sm:w-96 p-3.5 rounded-3xl glass-panel shadow-2xl border border-surface-border bg-surface z-50 animate-fadeIn space-y-2">
                   <div className="flex items-center justify-between px-2 pb-2 border-b border-surface-border/60">
                     <div className="flex items-center gap-2">
                       <Sparkles className="w-4 h-4 text-brand-400" />
@@ -328,7 +328,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
                 if (searchQuery.trim().length >= 2) setShowDropdown(true);
               }}
               placeholder="Search movies, series..."
-              className="w-full h-10 pl-10 pr-24 2xl:pr-32 rounded-full bg-surface/90 border border-surface-border text-sm text-foreground placeholder:text-foreground-muted/60 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition-all shadow-inner"
+              className="w-full h-10 pl-10 pr-24 2xl:pr-32 rounded-full bg-surface border border-surface-border text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition-all shadow-inner"
             />
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted pointer-events-none" />
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
