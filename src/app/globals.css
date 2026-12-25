@@ -18,16 +18,16 @@
   }
 
   :root[data-theme="light"] {
-    --background: #fafaf9;
-    --surface: #ffffff;
-    --surface-hover: #f4f4f5;
-    --surface-border: rgba(9, 9, 11, 0.12);
-    --foreground: #09090b;
-    --foreground-muted: #4b5563;
+    --background: #f5efe6;
+    --surface: #fbf8f3;
+    --surface-hover: #ebe3d5;
+    --surface-border: rgba(45, 34, 22, 0.12);
+    --foreground: #1a1612;
+    --foreground-muted: #5c5247;
     --accent: #dc2626;
     --accent-hover: #b91c1c;
     --accent-glow: rgba(220, 38, 38, 0.12);
-    --card-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.06);
+    --card-shadow: 0 8px 22px -4px rgba(45, 34, 22, 0.08);
   }
 
   html {
@@ -120,10 +120,10 @@
 }
 
 [data-theme="light"] .glass-panel {
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(251, 248, 243, 0.94);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(45, 34, 22, 0.1);
 }
 
 .glass-header {
@@ -133,7 +133,7 @@
 }
 
 [data-theme="light"] .glass-header {
-  background: rgba(248, 250, 252, 0.94);
+  background: rgba(245, 239, 230, 0.94);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
