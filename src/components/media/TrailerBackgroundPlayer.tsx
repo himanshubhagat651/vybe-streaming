@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Volume2, VolumeX, Clapperboard, Maximize2 } from "lucide-react";
 import { SmartImage } from "@/components/ui/SmartImage";
-import { playPop } from "@/lib/audio";
 import { cn } from "@/lib/utils";
 
 interface TrailerBackgroundPlayerProps {
@@ -118,7 +117,6 @@ export function TrailerBackgroundPlayer({
   }, [isPaused, provider]);
 
   const toggleSound = () => {
-    playPop();
     const nextMuted = !isMuted;
     setIsMuted(nextMuted);
 
@@ -151,7 +149,6 @@ export function TrailerBackgroundPlayer({
   };
 
   const toggleFullscreen = () => {
-    playPop();
     const iframe = iframeRef.current;
     if (!iframe) return;
     try {

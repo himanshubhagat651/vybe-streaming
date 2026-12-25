@@ -8,17 +8,11 @@ import {
   Globe,
   Server,
   AlertTriangle,
-  Download,
   Loader2,
-  Info,
   CheckCircle2,
-  RefreshCw,
-  Sparkles,
   Magnet,
-  Sliders,
 } from "lucide-react";
 import { TorrentFallbackModal } from "./TorrentFallbackModal";
-import { DownloadCenterModal } from "./DownloadCenterModal";
 import { MediaType, SupportedLanguage } from "@/lib/types";
 import {
   buildScreenScapeEmbedUrl,
@@ -78,7 +72,6 @@ export function ScreenScapePlayer({
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [isTorrentModalOpen, setIsTorrentModalOpen] = useState<boolean>(false);
-  const [isDownloadCenterOpen, setIsDownloadCenterOpen] = useState<boolean>(false);
 
   useEffect(() => {
     if (user?.preferredLanguage) {
@@ -376,44 +369,10 @@ export function ScreenScapePlayer({
               <span>{selectedLanguage === "hindi" ? "Hindi Forced (Active)" : "Force Hindi"}</span>
             </button>
           </div>
-
-          {/* Quality Indicator / Selector Info */}
-          <div className="flex items-center gap-2">
-            <Sliders className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="text-xs font-semibold text-foreground">Quality:</span>
-            <div
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-surface-hover border border-surface-border text-emerald-300"
-              title="Adaptive Bitrate (ABR): Automatically streams highest resolution (up to 4K) based on internet speed. Inside player, click Settings (gear) to lock 1080p/720p/480p, or switch Server to VidLink."
-            >
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Auto (Up to 4K)</span>
-            </div>
-          </div>
-
-          {/* Stream Status Badge */}
-          <div
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
-            title="Fast direct stream from CDN"
-          >
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Fast CDN Stream</span>
-          </div>
         </div>
 
-        {/* Right: Download, Torrents, Theater Mode & Fullscreen */}
+        {/* Right: Torrents, Reload, Theater Mode & Fullscreen */}
         <div className="flex items-center gap-2">
-
-          {/* Universal Download Button (Always Visible) */}
-          <Button
-            size="sm"
-            onClick={() => setIsDownloadCenterOpen(true)}
-            title="Download full quality media files and direct links"
-            className="text-xs h-8 bg-brand-600 hover:bg-brand-500 text-white font-semibold shadow-md shadow-brand-600/20"
-          >
-            <Download className="w-3.5 h-3.5 mr-1" />
-            <span>Download</span>
-          </Button>
-
           {/* Torrent / Magnet Fallback Stream Sources */}
           <Button
             size="sm"
@@ -423,7 +382,7 @@ export function ScreenScapePlayer({
             className="text-xs h-8 text-indigo-400 hover:text-indigo-300 border-indigo-500/30 hover:bg-indigo-500/10"
           >
             <Magnet className="w-3 h-3 mr-1" />
-            <span>Torrents</span>
+            <span>Torrents / Magnets</span>
           </Button>
 
           <Button
@@ -479,15 +438,6 @@ export function ScreenScapePlayer({
         </div>
       )}
 
-      {/* In-Player Audio & Server Tips */}
-      <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-surface-hover/60 border border-surface-border text-xs text-foreground-muted">
-        <div className="flex items-center gap-2">
-          <span className="text-base shrink-0">🇮🇳</span>
-          <p className="leading-relaxed">
-            <strong>Hindi Audio:</strong> If the default player track is in English, click the server dropdown in the top-left corner of the video and select <strong>HDHub</strong>, <strong>CineHindi</strong>, or <strong>HindiBox</strong>.
-          </p>
-        </div>
-      </div>
       {/* Torrent Stream & Magnet Modal */}
       <TorrentFallbackModal
         isOpen={isTorrentModalOpen}
@@ -497,17 +447,6 @@ export function ScreenScapePlayer({
         season={numericSeason}
         episode={numericEpisode}
         onStreamInBrowser={() => setSelectedServer(VIDLINK_PLAYER_BASE_URL)}
-      />
-
-      {/* Direct & Fast Download Center Modal */}
-      <DownloadCenterModal
-        isOpen={isDownloadCenterOpen}
-        onClose={() => setIsDownloadCenterOpen(false)}
-        tmdbId={tmdbId}
-        type={type}
-        title={title}
-        season={numericSeason}
-        episode={numericEpisode}
       />
     </div>
   );

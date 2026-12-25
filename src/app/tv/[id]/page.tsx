@@ -19,7 +19,6 @@ import {
   Tv,
   AlertCircle,
   RefreshCw,
-  Info,
   Loader2,
 } from "lucide-react";
 import { useUserData } from "@/context/UserDataContext";
@@ -361,28 +360,12 @@ export default function TvDetailsPage() {
                 </div>
               )}
               {media.seasons && (
-                <>
-                  <hr className="border-surface-border" />
-                  <div>
-                    <span className="text-foreground-muted block mb-0.5">Total Seasons</span>
-                    <span className="font-semibold text-foreground">{media.seasons.length} Seasons</span>
-                  </div>
-                </>
+                <div>
+                  <span className="text-foreground-muted block mb-0.5">Total Seasons</span>
+                  <span className="font-semibold text-foreground">{media.seasons.length} Seasons</span>
+                </div>
               )}
-              <hr className="border-surface-border" />
-              <div>
-                <span className="text-foreground-muted block mb-0.5">TMDB ID</span>
-                <span className="font-mono text-brand-400">{media.tmdbId}</span>
-              </div>
             </div>
-          </div>
-
-          {/* Stream Availability Notice */}
-          <div className="p-4 rounded-2xl bg-surface-hover border border-surface-border text-xs text-foreground-muted flex items-start gap-2.5">
-            <Info className="w-4 h-4 text-brand-400 shrink-0 mt-0.5" />
-            <p className="text-[11px] leading-relaxed">
-              <strong>Playback Notice:</strong> ScreenScape links are generated using this series&apos; TMDB ID (<code>{media.tmdbId}</code>). Availability is subject to third-party mirror streams.
-            </p>
           </div>
         </div>
       </div>

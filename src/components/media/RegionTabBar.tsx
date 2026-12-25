@@ -83,9 +83,6 @@ export function RegionTabBar({
           <span className="text-xs sm:text-sm font-bold text-foreground tracking-wide uppercase font-mono">
             {title}
           </span>
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20 font-semibold">
-            Country Specific
-          </span>
         </div>
 
         <button
@@ -145,15 +142,6 @@ export function RegionTabBar({
             </button>
           );
         })}
-
-        {/* "+ Add Region" Tab Pill */}
-        <button
-          onClick={() => setIsAddModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold whitespace-nowrap bg-surface-hover/60 hover:bg-brand-600/10 text-brand-400 hover:text-brand-300 border border-dashed border-brand-500/40 transition-all shrink-0 active:scale-95"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>More Regions...</span>
-        </button>
       </div>
 
       {/* Indian Cinema Sub-Language & Industry Selector */}

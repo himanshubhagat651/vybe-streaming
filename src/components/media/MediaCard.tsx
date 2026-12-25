@@ -2,13 +2,12 @@
 
 import React, { useState, useEffect, memo } from "react";
 import Link from "next/link";
-import { Play, Star, Bookmark, Check, Info, Film, Tv, Heart } from "lucide-react";
+import { Play, Star, Bookmark, Check, Info, Film, Tv } from "lucide-react";
 import { MediaItem } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { cn } from "@/lib/utils";
 import { useUserData } from "@/context/UserDataContext";
-import { playPop, playHeart } from "@/lib/audio";
 
 interface MediaCardProps {
   media: MediaItem;
@@ -16,56 +15,8 @@ interface MediaCardProps {
   priority?: boolean;
 }
 
-// Fast module-level lookup cache so cards don't hit localStorage synchronously on every mount
-let likedCache: Set<string> | null = null;
-
-function isTitleLiked(key: string): boolean {
-  if (typeof window === "undefined") return false;
-  if (!likedCache) {
-    likedCache = new Set<string>();
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith("vybe_liked_") && localStorage.getItem(k) === "true") {
-          likedCache.add(k.replace("vybe_liked_", ""));
-        }
-      }
-    } catch {}
-  }
-  return likedCache.has(key);
-}
-
-function setTitleLiked(key: string, val: boolean) {
-  if (!likedCache) likedCache = new Set<string>();
-  if (val) likedCache.add(key);
-  else likedCache.delete(key);
-  try {
-    if (val) {
-      localStorage.setItem(`vybe_liked_${key}`, "true");
-    } else {
-      localStorage.removeItem(`vybe_liked_${key}`);
-    }
-  } catch {}
-}
-
 function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardProps) {
   const { isInWatchlist, addToWatchlist, removeFromWatchlist } = useUserData();
-  const likeKey = `${media.type}_${media.tmdbId}`;
-  const [isLiked, setIsLiked] = useState<boolean>(false);
-
-  useEffect(() => {
-    setIsLiked(isTitleLiked(likeKey));
-  }, [likeKey]);
-
-  const toggleLike = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const next = !isLiked;
-    setIsLiked(next);
-    setTitleLiked(likeKey, next);
-    if (next) playHeart();
-    else playPop();
-  };
 
   const isBookmarked = isInWatchlist(media.tmdbId, media.type);
 
@@ -74,7 +25,6 @@ function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardPr
     e.stopPropagation();
     if (isBookmarked) {
       await removeFromWatchlist(media.tmdbId, media.type);
-      playPop();
     } else {
       await addToWatchlist({
         tmdbId: media.tmdbId,
@@ -85,14 +35,12 @@ function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardPr
         voteAverage: media.rating,
         releaseYear: media.releaseYear,
       });
-      playHeart();
     }
   };
 
   const handleInfo = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    playPop();
     if (onOpenInfo) {
       onOpenInfo(media);
     }
@@ -160,14 +108,7 @@ function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardPr
             <Badge variant="outline">NR</Badge>
           )}
 
-          <div className="flex items-center gap-1.5">
-            {isLiked && (
-              <span className="p-1 rounded-full bg-rose-500/90 text-white shadow-sm">
-                <Heart className="w-2.5 h-2.5 fill-current" />
-              </span>
-            )}
-            <Badge variant="quality">{media.quality || "4K"}</Badge>
-          </div>
+          <Badge variant="quality">{media.quality || "4K"}</Badge>
         </div>
 
         {/* Hover Center Play Button (Desktop hover only) */}
@@ -179,18 +120,6 @@ function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardPr
 
         {/* Bottom Hover Actions */}
         <div className="hidden md:flex absolute bottom-2.5 right-2.5 items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
-          <button
-            onClick={toggleLike}
-            aria-label={isLiked ? "Unlike title" : "Like title"}
-            className={cn(
-              "w-8 h-8 rounded-full flex items-center justify-center transition-colors shadow-md",
-              isLiked
-                ? "bg-rose-600 text-white"
-                : "bg-black/80 hover:bg-black text-white/90 border border-white/15"
-            )}
-          >
-            <Heart className={cn("w-3.5 h-3.5", isLiked ? "fill-current" : "")} />
-          </button>
           <button
             onClick={toggleBookmark}
             aria-label={isBookmarked ? "Remove from watchlist" : "Add to watchlist"}

@@ -154,14 +154,16 @@ export default function AnimePage() {
             <div className="flex items-center gap-2 mb-1.5">
               <span className="text-xs uppercase font-mono tracking-wider text-brand-400 font-semibold flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-brand-400" />
-                Live ScreenScape Catalog
+                Anime Collection
               </span>
-              <span className="text-xs text-foreground-muted">•</span>
-              <span className="text-xs text-foreground-muted">
-                {totalResults > 0
-                  ? `${totalResults.toLocaleString()} Titles Indexed`
-                  : "Thousands of Titles"}
-              </span>
+              {totalResults > 0 && (
+                <>
+                  <span className="text-xs text-foreground-muted">•</span>
+                  <span className="text-xs text-foreground-muted">
+                    {totalResults.toLocaleString()} Titles Indexed
+                  </span>
+                </>
+              )}
             </div>
 
             <h1 className="text-3xl md:text-4xl font-black text-foreground flex items-center gap-2.5">
@@ -169,7 +171,7 @@ export default function AnimePage() {
               <span>Anime Vault</span>
             </h1>
             <p className="text-sm text-foreground-muted mt-1 max-w-2xl">
-              Stream the complete ScreenScape anime catalog — legendary shonen epics, dark fantasy masterpieces, psychological thrillers, and cinematic anime features.
+              Stream acclaimed anime series, shonen epics, dark fantasy classics, psychological thrillers, and anime films.
             </p>
           </div>
 
@@ -194,7 +196,7 @@ export default function AnimePage() {
               }`}
             >
               <Tv className="w-3.5 h-3.5" />
-              <span>Anime Series (5,400+)</span>
+              <span>Anime Series</span>
             </button>
             <button
               onClick={() => setFilterType("movie")}
@@ -205,7 +207,7 @@ export default function AnimePage() {
               }`}
             >
               <Film className="w-3.5 h-3.5" />
-              <span>Movies (1,400+)</span>
+              <span>Movies</span>
             </button>
           </div>
         </div>

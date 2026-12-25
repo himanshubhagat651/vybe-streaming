@@ -13,8 +13,7 @@ import { RegionTabBar } from "@/components/media/RegionTabBar";
 import { getRegionByCode, getStoredSelectedRegion, setStoredSelectedRegion } from "@/lib/regions";
 import { ALL_GENRES, getGenreBySlug } from "@/lib/genres";
 import { getAllIndianCinema, getAllIndianSeries } from "@/lib/demoData";
-import { playPop } from "@/lib/audio";
-import { History, Play, Sparkles, ChevronDown, Plus, Search, X } from "lucide-react";
+import { History, Play, Sparkles, ChevronDown, Search, X } from "lucide-react";
 import { useUserData } from "@/context/UserDataContext";
 
 export interface HomeInitialData {
@@ -120,7 +119,6 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
   }, [initialData.trendingAll.length]);
 
   const handleSelectRegion = (code: string) => {
-    playPop();
     setSelectedRegion(code);
     setStoredSelectedRegion(code);
     if (code !== "IN") {
@@ -302,9 +300,6 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
             <span className="text-xs sm:text-sm font-bold text-foreground tracking-wide uppercase font-mono">
               Explore By Genre
             </span>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20 font-semibold">
-              Categories
-            </span>
           </div>
 
           <button
@@ -325,10 +320,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
               <button
                 key={genre.id}
                 type="button"
-                onClick={() => {
-                  playPop();
-                  setActiveGenre(genre.slug);
-                }}
+                onClick={() => setActiveGenre(genre.slug)}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-semibold tracking-wide whitespace-nowrap transition-colors select-none active:scale-95 border ${
                   isActive
                     ? "bg-gradient-to-r from-brand-600 to-indigo-600 text-white border-brand-500/50 shadow-md font-bold"
@@ -340,16 +332,6 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
               </button>
             );
           })}
-
-          {/* More Genres Button */}
-          <button
-            type="button"
-            onClick={() => setIsGenreModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-semibold tracking-wide whitespace-nowrap bg-surface-hover/60 hover:bg-brand-600/10 text-brand-400 hover:text-brand-300 border border-dashed border-brand-500/40 transition-colors active:scale-95"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>More Genres...</span>
-          </button>
         </div>
       </div>
 

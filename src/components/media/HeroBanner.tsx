@@ -2,14 +2,12 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { Play, Info, Star, Sparkles, Film, Tv, ChevronLeft, ChevronRight, Dices, Clapperboard } from "lucide-react";
+import { Play, Info, Star, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import { MediaItem } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import { SurpriseMeModal } from "./SurpriseMeModal";
 import { TrailerBackgroundPlayer } from "./TrailerBackgroundPlayer";
 import { SmartImage } from "@/components/ui/SmartImage";
-import { playDice, playPop } from "@/lib/audio";
 import { cn } from "@/lib/utils";
 
 interface HeroBannerProps {
@@ -26,7 +24,6 @@ export function HeroBanner({ media, items, onOpenInfo }: HeroBannerProps) {
     : [];
 
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isSurpriseOpen, setIsSurpriseOpen] = useState(false);
   const [isHeroInView, setIsHeroInView] = useState(true);
   const bannerRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -82,7 +79,7 @@ export function HeroBanner({ media, items, onOpenInfo }: HeroBannerProps) {
           title={activeMedia.title}
           year={activeMedia.releaseYear}
           backdropUrl={activeMedia.backdropUrl}
-          isPaused={!isHeroInView || isSurpriseOpen}
+          isPaused={!isHeroInView}
           aspectRatio="banner"
         />
         {/* Subtle mobile bottom fade into card body */}
@@ -96,10 +93,6 @@ export function HeroBanner({ media, items, onOpenInfo }: HeroBannerProps) {
           <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider bg-brand-500 text-white shadow-md shadow-brand-500/30">
             <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             Spotlight Premiere
-          </span>
-          <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-red-600/40 border border-red-500/40 text-red-200">
-            <Clapperboard className="w-3 h-3 text-red-400" />
-            Official Trailer
           </span>
           {activeMedia.rating > 0 && (
             <Badge variant="rating" className="text-[10px] sm:text-xs py-0.5">
@@ -176,30 +169,13 @@ export function HeroBanner({ media, items, onOpenInfo }: HeroBannerProps) {
             </Button>
           )}
 
-          {/* Desktop-only Surprise Me inside hero banner */}
-          <Button
-            size="md"
-            variant="glass"
-            onClick={() => {
-              playDice();
-              setIsSurpriseOpen(true);
-            }}
-            className="hidden sm:inline-flex h-11 sm:h-12 px-4 2xl:h-14 2xl:px-7 bg-white/10 hover:bg-white/20 text-white backdrop-blur-xl border border-white/20 hover:scale-105 transition-all text-xs sm:text-sm font-semibold"
-          >
-            <Dices className="w-4 h-4 mr-1.5 text-amber-400" />
-            <span>Surprise Me</span>
-          </Button>
-
           {/* Mobile slide indicator pills neatly aligned on the right */}
           {spotlightItems.length > 1 && (
             <div className="flex sm:hidden items-center gap-1 bg-black/60 backdrop-blur-md px-2.5 py-2 rounded-full border border-white/10 ml-auto shrink-0">
               {spotlightItems.map((_, idx) => (
                 <button
                   key={idx}
-                  onClick={() => {
-                    playPop();
-                    setCurrentIndex(idx);
-                  }}
+                  onClick={() => setCurrentIndex(idx)}
                   aria-label={`Go to slide ${idx + 1}`}
                   className={`h-1.5 rounded-full transition-all duration-300 ${
                     idx === currentIndex
@@ -223,10 +199,7 @@ export function HeroBanner({ media, items, onOpenInfo }: HeroBannerProps) {
               return (
                 <button
                   key={item.tmdbId}
-                  onClick={() => {
-                    playPop();
-                    setCurrentIndex(idx);
-                  }}
+                  onClick={() => setCurrentIndex(idx)}
                   title={item.title}
                   className={cn(
                     "relative w-10 h-14 rounded-xl overflow-hidden transition-all duration-300 border-2 select-none",
@@ -256,10 +229,7 @@ export function HeroBanner({ media, items, onOpenInfo }: HeroBannerProps) {
               {spotlightItems.map((_, idx) => (
                 <button
                   key={idx}
-                  onClick={() => {
-                    playPop();
-                    setCurrentIndex(idx);
-                  }}
+                  onClick={() => setCurrentIndex(idx)}
                   aria-label={`Go to slide ${idx + 1}`}
                   className={`h-1.5 sm:h-2 rounded-full transition-all duration-300 ${
                     idx === currentIndex
@@ -273,20 +243,14 @@ export function HeroBanner({ media, items, onOpenInfo }: HeroBannerProps) {
             {/* Left / Right Arrow Buttons */}
             <div className="flex items-center gap-1 bg-black/50 backdrop-blur-md p-0.5 sm:p-1 rounded-full border border-white/10">
               <button
-                onClick={() => {
-                  playPop();
-                  prevSlide();
-                }}
+                onClick={prevSlide}
                 aria-label="Previous slide"
                 className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/20 transition-all min-h-[28px] min-w-[28px]"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
-                onClick={() => {
-                  playPop();
-                  nextSlide();
-                }}
+                onClick={nextSlide}
                 aria-label="Next slide"
                 className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/20 transition-all min-h-[28px] min-w-[28px]"
               >
@@ -296,14 +260,6 @@ export function HeroBanner({ media, items, onOpenInfo }: HeroBannerProps) {
           </div>
         </div>
       )}
-
-      {/* Interactive Surprise Me Modal */}
-      <SurpriseMeModal
-        isOpen={isSurpriseOpen}
-        onClose={() => setIsSurpriseOpen(false)}
-        candidateItems={spotlightItems}
-        onOpenDetails={onOpenInfo}
-      />
     </div>
   );
 }

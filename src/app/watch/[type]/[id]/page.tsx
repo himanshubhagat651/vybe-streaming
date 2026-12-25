@@ -7,7 +7,6 @@ import { fetchDetails, fetchSeasonEpisodes, fetchTrending } from "@/lib/metadata
 import { MediaType, MediaItem, Season } from "@/lib/types";
 import { ScreenScapePlayer } from "@/components/player/ScreenScapePlayer";
 import { TvEpisodeDrawer } from "@/components/player/TvEpisodeDrawer";
-import { DownloadCenterModal } from "@/components/player/DownloadCenterModal";
 import { MediaRow } from "@/components/media/MediaRow";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -19,9 +18,6 @@ import {
   Share2,
   Check,
   ChevronLeft,
-  Download,
-  AlertCircle,
-  Info,
   Film,
 } from "lucide-react";
 import { useUserData } from "@/context/UserDataContext";
@@ -48,7 +44,6 @@ function WatchPageContent() {
 
   const [isTheaterMode, setIsTheaterMode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [isDownloadOpen, setIsDownloadOpen] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -190,7 +185,7 @@ function WatchPageContent() {
 
   return (
     <div className="space-y-8 animate-fadeIn pb-12">
-      {/* Back button and Download Mirror link */}
+      {/* Back navigation */}
       <div className="flex items-center justify-between">
         <Link
           href="/"
@@ -199,14 +194,6 @@ function WatchPageContent() {
           <ChevronLeft className="w-4 h-4" />
           <span>Back to Discovery</span>
         </Link>
-
-        <button
-          onClick={() => setIsDownloadOpen(true)}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white shadow-md shadow-brand-600/20 transition-all"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>Download {mediaType === "tv" ? "Episodes" : "Movie"}</span>
-        </button>
       </div>
 
       {/* Main Watch Layout Grid */}
@@ -307,14 +294,6 @@ function WatchPageContent() {
               </div>
             </div>
 
-            {/* Playback Disclaimer */}
-            <div className="p-3.5 rounded-2xl bg-surface-hover/70 border border-surface-border flex items-start gap-2.5 text-xs text-foreground-muted">
-              <Info className="w-4 h-4 text-brand-400 shrink-0 mt-0.5" />
-              <p className="text-[11px] leading-relaxed">
-                <strong>Third-Party Stream Notice:</strong> The embedded player references ScreenScape with provider ID <code>{actualTmdbId}</code>. Playback availability depends on multi-server mirror indexing and may not be available for every catalog entry.
-              </p>
-            </div>
-
             {/* Synopsis */}
             {media.overview && (
               <div className="space-y-2 border-t border-surface-border/60 pt-4">
@@ -369,24 +348,10 @@ function WatchPageContent() {
         <div className="pt-6">
           <MediaRow
             title="More Titles Like This"
-            subtitle="Trending recommendations from the provider catalog"
+            subtitle="Trending recommendations based on what you are watching"
             items={recommendations}
           />
         </div>
-      )}
-
-      {/* Download Center Modal */}
-      {media && (
-        <DownloadCenterModal
-          isOpen={isDownloadOpen}
-          onClose={() => setIsDownloadOpen(false)}
-          tmdbId={actualTmdbId}
-          type={mediaType}
-          title={media.title}
-          season={activeSeason}
-          episode={activeEpisode}
-          year={media.releaseYear}
-        />
       )}
     </div>
   );

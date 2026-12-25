@@ -1,7 +1,6 @@
 import { MetadataProvider } from "./provider";
 import { TmdbProvider } from "./tmdb";
 import { ScreenScapeProvider } from "./screenscape";
-import { MockMetadataProvider } from "./mock";
 
 export function getMetadataProvider(): MetadataProvider {
   const tmdb = new TmdbProvider();
@@ -15,4 +14,3 @@ export function getMetadataProvider(): MetadataProvider {
 export * from "./provider";
 export * from "./tmdb";
 export * from "./screenscape";
-export * from "./mock";
