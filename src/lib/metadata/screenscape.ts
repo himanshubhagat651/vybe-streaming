@@ -419,13 +419,18 @@ export class ScreenScapeProvider implements MetadataProvider {
     }
 
     // Fallback search across local ScreenScape snapshot + Indian catalog + DEMO_MEDIA
-    const q = query.toLowerCase().trim();
+    const norm = (s: string) =>
+      s
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    const q = norm(query.trim());
     const pool = this.getLocalCatalogPool();
     let matched = pool.filter(
       (m) =>
-        m.title.toLowerCase().includes(q) ||
-        m.overview?.toLowerCase().includes(q) ||
-        m.genres.some((g) => g.toLowerCase().includes(q))
+        norm(m.title).includes(q) ||
+        (m.overview && norm(m.overview).includes(q)) ||
+        m.genres.some((g) => norm(g).includes(q))
     );
     if (mediaType !== "all") {
       matched = matched.filter((m) => m.type === mediaType);

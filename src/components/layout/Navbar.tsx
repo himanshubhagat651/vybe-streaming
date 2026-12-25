@@ -322,12 +322,12 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
               onFocus={() => {
                 if (autocompleteResults.length > 0) setShowDropdown(true);
               }}
-              placeholder="Search movies, TV series, actors... (Press ⌘K or /)"
-              className="w-full h-10 pl-10 pr-24 rounded-full bg-surface/80 border border-surface-border text-sm text-foreground placeholder:text-foreground-muted/60 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition-all shadow-inner"
+              placeholder="Search movies, series..."
+              className="w-full h-10 pl-10 pr-20 2xl:pr-28 rounded-full bg-surface/80 border border-surface-border text-sm text-foreground placeholder:text-foreground-muted/60 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition-all shadow-inner"
             />
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-              <kbd className="hidden lg:inline-flex items-center px-2 py-0.5 text-[10px] font-mono text-foreground-muted/70 bg-surface-hover rounded border border-surface-border">
+              <kbd className="hidden 2xl:inline-flex items-center px-2 py-0.5 text-[10px] font-mono text-foreground-muted/70 bg-surface-hover rounded border border-surface-border">
                 ⌘K
               </kbd>
               <button
