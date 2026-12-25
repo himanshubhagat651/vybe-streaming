@@ -63,8 +63,28 @@ const config: Config = {
           },
         },
         fadeIn: {
-          from: { opacity: "0", transform: "translateY(8px)" },
-          to: { opacity: "1", transform: "translateY(0)" },
+          from: { opacity: "0", transform: "translate3d(0, 8px, 0)" },
+          to: { opacity: "1", transform: "translate3d(0, 0, 0)" },
+        },
+        backdropFade: {
+          from: { opacity: "0" },
+          to: { opacity: "1" },
+        },
+        panelReveal: {
+          from: { opacity: "0", transform: "scale(0.96) translate3d(0, 12px, 0)" },
+          to: { opacity: "1", transform: "scale(1) translate3d(0, 0, 0)" },
+        },
+        heroSlide: {
+          from: { opacity: "0", transform: "translate3d(0, 12px, 0)" },
+          to: { opacity: "1", transform: "translate3d(0, 0, 0)" },
+        },
+        cardSwap: {
+          from: { opacity: "0", transform: "scale(0.985) translate3d(0, 6px, 0)" },
+          to: { opacity: "1", transform: "scale(1) translate3d(0, 0, 0)" },
+        },
+        rippleOut: {
+          from: { opacity: "0.35", transform: "scale(0)" },
+          to: { opacity: "0", transform: "scale(2.4)" },
         },
         scaleUp: {
           from: { opacity: "0", transform: "scale(0.96) translateY(6px)" },
@@ -77,8 +97,13 @@ const config: Config = {
       },
       animation: {
         shimmer: "shimmer 2s infinite linear",
-        fadeIn: "fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards",
-        scaleUp: "scaleUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards",
+        fadeIn: "fadeIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards",
+        backdropFade: "backdropFade 0.22s ease-out forwards",
+        panelReveal: "panelReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards",
+        heroSlide: "heroSlide 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards",
+        cardSwap: "cardSwap 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards",
+        rippleOut: "rippleOut 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards",
+        scaleUp: "scaleUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards",
         pulseGlow: "pulseGlow 4s ease-in-out infinite",
       },
     },

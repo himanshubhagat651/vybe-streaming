@@ -57,17 +57,17 @@ export function MediaModal({ media, onClose }: MediaModalProps) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/90"
+        className="fixed inset-0 bg-black/90 animate-backdropFade"
         onClick={onClose}
       />
 
       {/* Modal Dialog */}
-      <div className="relative w-full max-w-3xl 2xl:max-w-4xl rounded-2xl sm:rounded-3xl overflow-hidden border border-surface-border shadow-2xl z-10 max-h-[90vh] flex flex-col bg-surface">
+      <div className="relative w-full max-w-3xl 2xl:max-w-4xl rounded-2xl sm:rounded-3xl overflow-hidden border border-surface-border shadow-2xl z-10 max-h-[90vh] flex flex-col bg-surface animate-panelReveal">
         {/* Close Button */}
         <button
           onClick={onClose}
           aria-label="Close dialog"
-          className="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center transition-colors border border-white/10"
+          className="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center vybe-tap active:scale-90 border border-white/10"
         >
           <X className="w-5 h-5" />
         </button>

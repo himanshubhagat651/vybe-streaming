@@ -82,11 +82,11 @@ function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardPr
   );
 
   return (
-    <div className="group relative flex flex-col select-none card-contain">
+    <div className="group relative flex flex-col select-none card-contain md:hover:-translate-y-1 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]">
       {/* Poster Artwork */}
       <Link
         href={watchUrl}
-        className="relative aspect-poster w-full rounded-lg overflow-hidden bg-surface border border-surface-border group-hover:border-white/25 transition-colors block shadow-sm"
+        className="relative aspect-poster w-full rounded-lg overflow-hidden bg-surface border border-surface-border group-hover:border-white/25 transition-all duration-200 active:scale-[0.97] block shadow-sm group-hover:shadow-xl"
       >
         <SmartImage
           posterUrl={media.posterUrl}
@@ -109,19 +109,19 @@ function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardPr
         )}
 
         {/* Hover Center Play */}
-        <div className="hidden md:flex absolute inset-0 items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-10 pointer-events-none">
-          <div className="w-11 h-11 rounded-full bg-white text-zinc-950 flex items-center justify-center shadow-lg">
+        <div className="hidden md:flex absolute inset-0 items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10 pointer-events-none">
+          <div className="w-11 h-11 rounded-full bg-white text-zinc-950 flex items-center justify-center shadow-lg scale-75 group-hover:scale-100 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]">
             <Play className="w-4 h-4 fill-current ml-0.5" />
           </div>
         </div>
 
         {/* Bottom Hover Actions */}
-        <div className="hidden md:flex absolute bottom-2 right-2 items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-10">
+        <div className="hidden md:flex absolute bottom-2 right-2 items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
           <button
             onClick={toggleBookmark}
             aria-label={isBookmarked ? "Remove from watchlist" : "Add to watchlist"}
             className={cn(
-              "w-8 h-8 rounded-full flex items-center justify-center transition-colors shadow-md",
+              "w-8 h-8 rounded-full flex items-center justify-center vybe-tap active:scale-90 shadow-md",
               isBookmarked
                 ? "bg-white text-zinc-950"
                 : "bg-black/80 hover:bg-black text-white border border-white/15"
@@ -133,7 +133,7 @@ function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardPr
             <button
               onClick={handleInfo}
               aria-label="More information"
-              className="w-8 h-8 rounded-full bg-black/80 hover:bg-black text-white flex items-center justify-center transition-colors border border-white/15 shadow-md"
+              className="w-8 h-8 rounded-full bg-black/80 hover:bg-black text-white flex items-center justify-center vybe-tap active:scale-90 border border-white/15 shadow-md"
             >
               <Info className="w-4 h-4" />
             </button>

@@ -211,11 +211,11 @@ export function SurpriseMeModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90 animate-backdropFade"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-2xl bg-surface border border-surface-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+        className="relative w-full max-w-2xl bg-surface border border-surface-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-panelReveal"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -239,12 +239,12 @@ export function SurpriseMeModal({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close Surprise Me modal"
-            className="p-2 rounded-xl text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors"
-          >
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close Surprise Me modal"
+              className="p-2 rounded-xl text-foreground-muted hover:text-foreground hover:bg-surface-hover vybe-tap active:scale-90"
+            >
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -261,16 +261,16 @@ export function SurpriseMeModal({
                   { id: "tv", label: "Series" },
                 ] as const
               ).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setMediaType(t.id)}
-                  className={`px-2.5 py-1 rounded-lg font-semibold transition-colors ${
-                    mediaType === t.id
-                      ? "bg-brand-600 text-white"
-                      : "text-foreground-muted hover:text-foreground"
-                  }`}
-                >
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setMediaType(t.id)}
+                    className={`px-2.5 py-1 rounded-lg font-semibold vybe-tap ${
+                      mediaType === t.id
+                        ? "bg-brand-600 text-white"
+                        : "text-foreground-muted hover:text-foreground"
+                    }`}
+                  >
                   {t.label}
                 </button>
               ))}
@@ -280,7 +280,7 @@ export function SurpriseMeModal({
             <button
               type="button"
               onClick={() => setEliteOnly((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold border vybe-tap ${
                 eliteOnly
                   ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
                   : "bg-surface text-foreground-muted border-surface-border hover:text-foreground"
@@ -298,7 +298,7 @@ export function SurpriseMeModal({
                 key={opt.id}
                 type="button"
                 onClick={() => setScope(opt.id)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border vybe-tap ${
                   scope === opt.id
                     ? "bg-brand-600/20 text-brand-300 border-brand-500/50"
                     : "bg-surface text-foreground-muted border-surface-border hover:text-foreground"
@@ -316,7 +316,7 @@ export function SurpriseMeModal({
                 key={g.id}
                 type="button"
                 onClick={() => setGenre(g.id)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border transition-colors ${
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border vybe-tap ${
                   genre === g.id
                     ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
                     : "bg-surface text-foreground-muted border-surface-border hover:text-foreground"
@@ -345,7 +345,7 @@ export function SurpriseMeModal({
               </Button>
             </div>
           ) : activeItem ? (
-            <>
+            <div key={`pick-${activeItem.tmdbId}`} className="space-y-4 animate-cardSwap">
               <div className="flex flex-col sm:flex-row gap-4 sm:gap-5 items-center sm:items-start">
                 {/* Crisp Poster */}
                 <Link
@@ -468,7 +468,7 @@ export function SurpriseMeModal({
                         key={alt.id}
                         type="button"
                         onClick={() => handleSelectDirect(alt)}
-                        className="flex items-center gap-2.5 p-2 rounded-xl bg-surface-hover/60 hover:bg-surface-hover border border-surface-border/70 text-left transition-colors"
+                        className="flex items-center gap-2.5 p-2 rounded-xl bg-surface-hover/60 hover:bg-surface-hover border border-surface-border/70 text-left vybe-tap"
                       >
                         <div className="w-9 h-13 rounded-lg overflow-hidden shrink-0 bg-black">
                           <SmartImage
@@ -488,7 +488,7 @@ export function SurpriseMeModal({
                   </div>
                 </div>
               )}
-            </>
+            </div>
           ) : (
             <div className="py-10 text-center space-y-3">
               <p className="text-sm text-foreground-muted">

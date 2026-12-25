@@ -148,8 +148,8 @@ export function TopTenShowcase({
               /* 1. SPOTLIGHT EXPANDED CARD (matching Card 1 in reference) */
               /* ========================================================= */
               <div
-                key={item.id}
-                className="flex-none w-[85vw] max-w-[320px] xs:max-w-[420px] sm:max-w-none sm:w-[500px] md:w-[580px] lg:w-[620px] space-y-2 group"
+                key={`spotlight-${item.id}`}
+                className="flex-none w-[85vw] max-w-[320px] xs:max-w-[420px] sm:max-w-none sm:w-[500px] md:w-[580px] lg:w-[620px] space-y-2 group animate-cardSwap"
               >
                 {/* Visual Frame */}
                 <div className="relative aspect-[16/10] sm:aspect-[16/9.5] w-full rounded-xl sm:rounded-2xl overflow-hidden bg-surface border border-white/10 shadow-xl">
@@ -258,7 +258,7 @@ export function TopTenShowcase({
               <div
                 key={item.id}
                 onClick={() => setSelectedIndex(index)}
-                className="flex-none w-[135px] xs:w-[155px] sm:w-[185px] md:w-[205px] lg:w-[220px] space-y-2 group cursor-pointer"
+                className="flex-none w-[135px] xs:w-[155px] sm:w-[185px] md:w-[205px] lg:w-[220px] space-y-2 group cursor-pointer vybe-tap md:hover:-translate-y-1"
                 title={`Click to spotlight #${rank} ${item.title}`}
               >
                 {/* Portrait Poster Frame */}
@@ -322,11 +322,11 @@ export function TopTenShowcase({
       {/* Official Trailer Modal */}
       {trailerMedia && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/90"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/90 animate-backdropFade"
           onClick={() => setTrailerMedia(null)}
         >
           <div
-            className="relative w-full max-w-4xl rounded-2xl sm:rounded-3xl overflow-hidden bg-black border border-surface-border shadow-2xl flex flex-col"
+            className="relative w-full max-w-4xl rounded-2xl sm:rounded-3xl overflow-hidden bg-black border border-surface-border shadow-2xl flex flex-col animate-panelReveal"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}

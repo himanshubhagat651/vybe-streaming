@@ -101,9 +101,9 @@ function MediaRowComponent({
               onClick={() => scroll("left")}
               disabled={!canScrollLeft}
               aria-label={`Scroll ${title} left`}
-              className={`w-8 h-8 rounded-full border border-surface-border bg-surface flex items-center justify-center transition-colors ${
+              className={`w-8 h-8 rounded-full border border-surface-border bg-surface flex items-center justify-center vybe-tap ${
                 canScrollLeft
-                  ? "text-foreground hover:bg-surface-hover active:scale-95"
+                  ? "text-foreground hover:bg-surface-hover active:scale-90"
                   : "text-foreground-muted/30 cursor-not-allowed opacity-50"
               }`}
             >
@@ -113,9 +113,9 @@ function MediaRowComponent({
               onClick={() => scroll("right")}
               disabled={!canScrollRight}
               aria-label={`Scroll ${title} right`}
-              className={`w-8 h-8 rounded-full border border-surface-border bg-surface flex items-center justify-center transition-colors ${
+              className={`w-8 h-8 rounded-full border border-surface-border bg-surface flex items-center justify-center vybe-tap ${
                 canScrollRight
-                  ? "text-foreground hover:bg-surface-hover active:scale-95"
+                  ? "text-foreground hover:bg-surface-hover active:scale-90"
                   : "text-foreground-muted/30 cursor-not-allowed opacity-50"
               }`}
             >

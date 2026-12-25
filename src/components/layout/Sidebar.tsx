@@ -79,7 +79,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                     if (window.innerWidth < 768) onClose();
                   }}
                   className={cn(
-                    "flex items-center rounded-lg text-sm font-medium transition-colors group",
+                    "flex items-center rounded-lg text-sm font-medium vybe-tap group",
                     isOpen
                       ? "gap-3.5 px-3 py-2"
                       : "md:justify-center md:px-1 md:py-2.5 md:flex-col md:gap-1",

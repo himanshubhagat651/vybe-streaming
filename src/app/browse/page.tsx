@@ -350,7 +350,7 @@ function BrowseContent() {
                 <button
                   key={g.id}
                   onClick={() => handleGenreChange(g.slug)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap vybe-tap ${
                     filterGenre === g.slug
                       ? "bg-brand-600/15 text-brand-400 border border-brand-500/40 font-semibold"
                       : "bg-surface text-foreground-muted hover:text-foreground border border-surface-border"
@@ -387,7 +387,7 @@ function BrowseContent() {
         </div>
       ) : items.length > 0 ? (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 3xl:grid-cols-8 gap-3 sm:gap-4 lg:gap-5 2xl:gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 3xl:grid-cols-8 gap-3 sm:gap-4 lg:gap-5 2xl:gap-6 animate-fadeIn">
             {items.map((item) => (
               <MediaCard
                 key={item.id}

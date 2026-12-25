@@ -87,7 +87,10 @@ export function HeroBanner({ media, items, onOpenInfo, externalPause = false }: 
       </div>
 
       {/* Hero Content Overlay */}
-      <div className="relative sm:absolute sm:inset-0 flex flex-col justify-end p-4 xs:p-5 sm:p-8 md:p-12 2xl:p-16 max-w-full sm:max-w-2xl md:max-w-3xl 2xl:max-w-4xl space-y-2.5 sm:space-y-3 z-10 pointer-events-auto sm:pointer-events-none bg-surface sm:bg-transparent">
+      <div
+        key={`hero-copy-${activeMedia.tmdbId}`}
+        className="relative sm:absolute sm:inset-0 flex flex-col justify-end p-4 xs:p-5 sm:p-8 md:p-12 2xl:p-16 max-w-full sm:max-w-2xl md:max-w-3xl 2xl:max-w-4xl space-y-2.5 sm:space-y-3 z-10 pointer-events-auto sm:pointer-events-none bg-surface sm:bg-transparent animate-heroSlide"
+      >
         {/* Quiet Film Metadata Line */}
         <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-medium text-zinc-300 pointer-events-auto">
           {activeMedia.releaseYear && <span>{activeMedia.releaseYear}</span>}
@@ -216,14 +219,14 @@ export function HeroBanner({ media, items, onOpenInfo, externalPause = false }: 
               <button
                 onClick={prevSlide}
                 aria-label="Previous slide"
-                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/20 transition-all min-h-[28px] min-w-[28px]"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/20 vybe-tap active:scale-90 min-h-[28px] min-w-[28px]"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
                 onClick={nextSlide}
                 aria-label="Next slide"
-                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/20 transition-all min-h-[28px] min-w-[28px]"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/20 vybe-tap active:scale-90 min-h-[28px] min-w-[28px]"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>

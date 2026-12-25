@@ -323,7 +323,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
               </button>
 
               {isGenreOpen && (
-                <div className="absolute top-11 left-0 w-72 sm:w-80 p-3 rounded-xl shadow-2xl border border-surface-border bg-surface z-50 space-y-2">
+                <div className="absolute top-11 left-0 w-72 sm:w-80 p-3 rounded-xl shadow-2xl border border-surface-border bg-surface z-50 space-y-2 animate-scaleUp origin-top-left">
                   <div className="flex items-center justify-between px-2 pb-2 border-b border-surface-border">
                     <span className="text-xs font-semibold text-foreground">
                       Browse by Genre
@@ -396,7 +396,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
               <button
                 type="submit"
                 aria-label="Submit search"
-                className="h-6 px-2.5 text-xs font-semibold rounded-md bg-surface-hover hover:bg-white/15 text-foreground transition-colors"
+                className="h-6 px-2.5 text-xs font-semibold rounded-md bg-surface-hover hover:bg-white/15 text-foreground vybe-tap"
               >
                 Search
               </button>
@@ -405,7 +405,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
 
           {/* Autocomplete Dropdown Popover */}
           {showDropdown && searchQuery.trim().length >= 2 && (
-            <div className="absolute top-12 inset-x-0 rounded-2xl bg-surface shadow-2xl border border-surface-border p-2 z-50">
+            <div className="absolute top-12 inset-x-0 rounded-2xl bg-surface shadow-2xl border border-surface-border p-2 z-50 animate-scaleUp origin-top">
               <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-foreground-muted/60 border-b border-surface-border/60 flex items-center justify-between">
                 <span>{isSearching ? "Searching..." : "Top Matches"}</span>
                 {autocompleteResults.length > 0 && (

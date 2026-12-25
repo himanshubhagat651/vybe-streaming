@@ -102,7 +102,7 @@ export function RegionTabBar({
               key={region.code}
               onClick={() => onSelectRegion(region.code)}
               className={cn(
-                "group relative inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors border shrink-0",
+                "group relative inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap vybe-tap border shrink-0",
                 isSelected
                   ? "bg-foreground text-background border-foreground font-semibold"
                   : "bg-surface hover:bg-surface-hover text-foreground-muted hover:text-foreground border-surface-border"
@@ -139,7 +139,7 @@ export function RegionTabBar({
                 key={lang.code}
                 onClick={() => onSelectSubLang(lang.code)}
                 className={cn(
-                  "px-3 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors border shrink-0",
+                  "px-3 py-1 rounded-md text-xs font-medium whitespace-nowrap vybe-tap border shrink-0",
                   isSubSelected
                     ? "bg-surface-hover text-foreground border-white/25 font-semibold"
                     : "bg-transparent text-foreground-muted hover:text-foreground border-surface-border hover:bg-surface-hover/50"
@@ -154,8 +154,8 @@ export function RegionTabBar({
 
       {/* Add Region Modal Dialog */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/85 backdrop-blur-md animate-fadeIn">
-          <div className="relative w-full max-w-lg bg-surface border border-surface-border rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/85 backdrop-blur-md animate-backdropFade">
+          <div className="relative w-full max-w-lg bg-surface border border-surface-border rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-panelReveal">
             {/* Modal Header */}
             <div className="p-5 border-b border-surface-border flex items-center justify-between bg-surface-hover/30">
               <div className="flex items-center gap-2.5">

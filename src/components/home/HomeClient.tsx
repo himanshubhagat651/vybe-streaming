@@ -8,6 +8,7 @@ import { MediaRow } from "@/components/media/MediaRow";
 import { TopTenShowcase } from "@/components/media/TopTenShowcase";
 import { MediaModal } from "@/components/media/MediaModal";
 import { SmartImage } from "@/components/ui/SmartImage";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { fetchByGenre, fetchByRegion, fetchTrending, fetchPopular, fetchGenres } from "@/lib/metadata/client";
 import { RegionTabBar } from "@/components/media/RegionTabBar";
 import { getRegionByCode, getStoredSelectedRegion, setStoredSelectedRegion } from "@/lib/regions";
@@ -301,7 +302,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
           <button
             type="button"
             onClick={() => setIsGenreModalOpen(true)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-surface hover:bg-surface-hover text-foreground-muted hover:text-foreground border border-surface-border transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-surface hover:bg-surface-hover text-foreground-muted hover:text-foreground border border-surface-border vybe-tap"
           >
             <span>All genres</span>
             <ChevronDown className="w-3.5 h-3.5" />
@@ -317,7 +318,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
                 key={genre.id}
                 type="button"
                 onClick={() => setActiveGenre(genre.slug)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors select-none border ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap vybe-tap select-none border ${
                   isActive
                     ? "bg-foreground text-background border-foreground font-semibold"
                     : "bg-surface hover:bg-surface-hover text-foreground-muted hover:text-foreground border-surface-border"
@@ -332,7 +333,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
 
       {/* Active Genre Filter Showcase */}
       {activeGenre !== "all" && (
-        <div className="p-4 sm:p-5 rounded-xl bg-surface border border-surface-border space-y-2">
+        <div className="p-4 sm:p-5 rounded-xl bg-surface border border-surface-border space-y-2 animate-scaleUp">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-lg sm:text-xl font-bold text-foreground">
@@ -384,85 +385,97 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
 
       {/* TOP 10 Showcase */}
       {trendingAll.length > 0 && (
-        <TopTenShowcase
-          items={trendingAll}
-          title="Top 10 Today"
-          onOpenInfo={(item) => setSelectedMedia(item)}
-        />
+        <ScrollReveal>
+          <TopTenShowcase
+            items={trendingAll}
+            title="Top 10 Today"
+            onOpenInfo={(item) => setSelectedMedia(item)}
+          />
+        </ScrollReveal>
       )}
 
       {/* Regional Cinema Section (Clean editorial divider, no heavy outer bubble) */}
-      <div className="space-y-4 pt-4 border-t border-surface-border/70">
-        <RegionTabBar
-          selectedRegion={selectedRegion}
-          onSelectRegion={handleSelectRegion}
-          selectedSubLang={selectedSubLang}
-          onSelectSubLang={setSelectedSubLang}
-          title="Browse by Region"
-        />
+      <ScrollReveal>
+        <div className="space-y-4 pt-4 border-t border-surface-border/70">
+          <RegionTabBar
+            selectedRegion={selectedRegion}
+            onSelectRegion={handleSelectRegion}
+            selectedSubLang={selectedSubLang}
+            onSelectSubLang={setSelectedSubLang}
+            title="Browse by Region"
+          />
 
-        <div className="pt-1">
-          {isRegionLoading ? (
-            <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-none">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="flex-none w-[145px] xs:w-[160px] sm:w-[185px] md:w-[200px] aspect-poster rounded-lg bg-surface-hover shimmer"
-                />
-              ))}
-            </div>
-          ) : regionalItems.length > 0 ? (
-            <MediaRow
-              title={
-                selectedRegion.toLowerCase() === "all"
-                  ? "Global Releases"
-                  : `${getRegionByCode(selectedRegion)?.name || "Regional"} Picks`
-              }
-              items={regionalItems}
-              viewAllHref={`/browse?region=${selectedRegion}`}
-              onOpenInfo={(item) => setSelectedMedia(item)}
-            />
-          ) : (
-            <div className="py-8 text-center text-xs text-foreground-muted">
-              No titles found for {getRegionByCode(selectedRegion)?.name}.
-            </div>
-          )}
+          <div className="pt-1">
+            {isRegionLoading ? (
+              <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-none">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="flex-none w-[145px] xs:w-[160px] sm:w-[185px] md:w-[200px] aspect-poster rounded-lg bg-surface-hover shimmer"
+                  />
+                ))}
+              </div>
+            ) : regionalItems.length > 0 ? (
+              <MediaRow
+                title={
+                  selectedRegion.toLowerCase() === "all"
+                    ? "Global Releases"
+                    : `${getRegionByCode(selectedRegion)?.name || "Regional"} Picks`
+                }
+                items={regionalItems}
+                viewAllHref={`/browse?region=${selectedRegion}`}
+                onOpenInfo={(item) => setSelectedMedia(item)}
+              />
+            ) : (
+              <div className="py-8 text-center text-xs text-foreground-muted">
+                No titles found for {getRegionByCode(selectedRegion)?.name}.
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      </ScrollReveal>
 
       {/* Trending Today Row */}
-      <MediaRow
-        title="Trending Now"
-        items={trendingAll}
-        viewAllHref="/browse?sort=trending"
-        onOpenInfo={(item) => setSelectedMedia(item)}
-      />
+      <ScrollReveal>
+        <MediaRow
+          title="Trending Now"
+          items={trendingAll}
+          viewAllHref="/browse?sort=trending"
+          onOpenInfo={(item) => setSelectedMedia(item)}
+        />
+      </ScrollReveal>
 
       {/* Trending TV Series Row */}
-      <MediaRow
-        title="Trending Series"
-        items={trendingSeries}
-        viewAllHref="/browse?type=tv&sort=trending"
-        onOpenInfo={(item) => setSelectedMedia(item)}
-      />
+      <ScrollReveal>
+        <MediaRow
+          title="Trending Series"
+          items={trendingSeries}
+          viewAllHref="/browse?type=tv&sort=trending"
+          onOpenInfo={(item) => setSelectedMedia(item)}
+        />
+      </ScrollReveal>
 
       {/* Top Anime & Animation Section */}
       {animeList.length > 0 && (
-        <MediaRow
-          title="Anime"
-          items={animeList}
-          viewAllHref="/anime"
-          onOpenInfo={(item) => setSelectedMedia(item)}
-        />
+        <ScrollReveal>
+          <MediaRow
+            title="Anime"
+            items={animeList}
+            viewAllHref="/anime"
+            onOpenInfo={(item) => setSelectedMedia(item)}
+          />
+        </ScrollReveal>
       )}
 
       {/* Dedicated Indian Cinema Row */}
-      <MediaRow
-        title="Indian Cinema"
-        items={indianCinemaList}
-        viewAllHref="/browse?region=IN&type=movie"
-        onOpenInfo={(item) => setSelectedMedia(item)}
-      />
+      <ScrollReveal>
+        <MediaRow
+          title="Indian Cinema"
+          items={indianCinemaList}
+          viewAllHref="/browse?region=IN&type=movie"
+          onOpenInfo={(item) => setSelectedMedia(item)}
+        />
+      </ScrollReveal>
 
       {/* Dedicated South Indian Cinema Row */}
       {(() => {
@@ -479,38 +492,46 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
           .slice(0, 14);
         if (southMovies.length === 0) return null;
         return (
-          <MediaRow
-            title="South Indian Hits"
-            items={southMovies}
-            viewAllHref="/browse?region=IN&subLang=te"
-            onOpenInfo={(item) => setSelectedMedia(item)}
-          />
+          <ScrollReveal>
+            <MediaRow
+              title="South Indian Hits"
+              items={southMovies}
+              viewAllHref="/browse?region=IN&subLang=te"
+              onOpenInfo={(item) => setSelectedMedia(item)}
+            />
+          </ScrollReveal>
         );
       })()}
 
       {/* Dedicated Indian Web Series & OTT Hits */}
-      <MediaRow
-        title="Indian Series"
-        items={indianSeriesList}
-        viewAllHref="/browse?region=IN&type=tv"
-        onOpenInfo={(item) => setSelectedMedia(item)}
-      />
+      <ScrollReveal>
+        <MediaRow
+          title="Indian Series"
+          items={indianSeriesList}
+          viewAllHref="/browse?region=IN&type=tv"
+          onOpenInfo={(item) => setSelectedMedia(item)}
+        />
+      </ScrollReveal>
 
       {/* Popular Movies Row */}
-      <MediaRow
-        title="Popular Movies"
-        items={trendingMovies}
-        viewAllHref="/browse?type=movie"
-        onOpenInfo={(item) => setSelectedMedia(item)}
-      />
+      <ScrollReveal>
+        <MediaRow
+          title="Popular Movies"
+          items={trendingMovies}
+          viewAllHref="/browse?type=movie"
+          onOpenInfo={(item) => setSelectedMedia(item)}
+        />
+      </ScrollReveal>
 
       {/* Popular TV Series Row */}
-      <MediaRow
-        title="Acclaimed Series"
-        items={popularSeries}
-        viewAllHref="/browse?type=tv&sort=popular"
-        onOpenInfo={(item) => setSelectedMedia(item)}
-      />
+      <ScrollReveal>
+        <MediaRow
+          title="Acclaimed Series"
+          items={popularSeries}
+          viewAllHref="/browse?type=tv&sort=popular"
+          onOpenInfo={(item) => setSelectedMedia(item)}
+        />
+      </ScrollReveal>
 
       {/* Quick Preview Modal */}
       <MediaModal
@@ -521,11 +542,11 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
       {/* Full Genres Modal Dialog */}
       {isGenreModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/85 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/85 backdrop-blur-md animate-backdropFade"
           onClick={() => setIsGenreModalOpen(false)}
         >
           <div
-            className="relative w-full max-w-xl bg-surface border border-surface-border rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+            className="relative w-full max-w-xl bg-surface border border-surface-border rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-panelReveal"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}

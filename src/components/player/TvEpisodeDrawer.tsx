@@ -125,7 +125,7 @@ export function TvEpisodeDrawer({
                 key={ep.episodeNumber}
                 onClick={() => onSelectEpisode(seasonNum, ep.episodeNumber)}
                 className={cn(
-                  "w-full text-left flex items-start gap-3.5 p-3 rounded-2xl cursor-pointer transition-colors border group",
+                  "w-full text-left flex items-start gap-3.5 p-3 rounded-2xl cursor-pointer vybe-tap active:scale-[0.985] border group",
                   isPlaying
                     ? "bg-brand-600/15 border-brand-500/40 shadow-md ring-1 ring-brand-500/30"
                     : "bg-surface-hover/50 hover:bg-surface-hover border-surface-border/60 hover:border-surface-border"
