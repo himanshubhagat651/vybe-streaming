@@ -34,9 +34,8 @@ export const FALLBACK_PLAYER_BASE_URL =
 export const VIDLINK_PLAYER_BASE_URL = "https://vidlink.pro";
 
 export const PLAYER_SERVERS = [
-  { id: "core", name: "ScreenScape Core (Default)", url: DEFAULT_PLAYER_BASE_URL },
-  { id: "nxsha", name: "ScreenScape NXSHA (Mirror)", url: FALLBACK_PLAYER_BASE_URL },
-  { id: "vidlink", name: "VidLink (Fast Fallback Stream)", url: VIDLINK_PLAYER_BASE_URL },
+  { id: "core", name: "ScreenScape Core", url: DEFAULT_PLAYER_BASE_URL },
+  { id: "vidlink", name: "VidLink Fast CDN", url: VIDLINK_PLAYER_BASE_URL },
 ];
 
 /**

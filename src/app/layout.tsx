@@ -31,6 +31,10 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://image.tmdb.org" />
+        <link rel="preconnect" href="https://web.screenscape.fun" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://web.screenscape.fun" />
+        <link rel="dns-prefetch" href="https://vidlink.pro" />
+        <link rel="dns-prefetch" href="https://www.youtube-nocookie.com" />
       </head>
       <body className="min-h-screen flex flex-col bg-background text-foreground antialiased selection:bg-brand-500/30 selection:text-brand-300">
         <ThemeProvider>

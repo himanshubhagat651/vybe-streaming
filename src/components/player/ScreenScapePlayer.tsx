@@ -103,7 +103,7 @@ export function ScreenScapePlayer({
   const numericSeason = type === "tv" ? validation.sanitizedSeason : undefined;
   const numericEpisode = type === "tv" ? validation.sanitizedEpisode : undefined;
 
-  // Find any previously saved progress in VYBE for this title
+  // Keep latest savedItem in a ref so WatchProgress updates never tear down the message listener mid-playback
   const savedItem = history.find((h) => {
     if (h.tmdbId !== numericTmdbId || h.mediaType !== type) return false;
     if (type === "tv") {
@@ -114,12 +114,20 @@ export function ScreenScapePlayer({
     }
     return true;
   });
+  const savedItemRef = useRef(savedItem);
+  savedItemRef.current = savedItem;
+  const [showSlowStreamHint, setShowSlowStreamHint] = useState(false);
 
   // Reset loading & ready state when the source URL changes
   useEffect(() => {
     setIsLoadingIframe(true);
     setIsEmbedReady(false);
     setSyncStatus(null);
+    setShowSlowStreamHint(false);
+    const slowTimer = setTimeout(() => {
+      setShowSlowStreamHint(true);
+    }, 6000);
+    return () => clearTimeout(slowTimer);
   }, [embedUrl, reloadKey]);
 
   // postMessage Listener for SCREENSCAPE_EMBED_READY handshake
@@ -136,22 +144,23 @@ export function ScreenScapePlayer({
         setIsEmbedReady(true);
         setSyncStatus("Bridge Ready");
 
+        const currentSaved = savedItemRef.current;
         // Automatically dispatch saved progress if available in VYBE
-        if (numericTmdbId && savedItem && savedItem.progressSeconds > 0) {
+        if (numericTmdbId && currentSaved && currentSaved.progressSeconds > 0) {
           if (iframeRef.current?.contentWindow) {
             sendProgressToEmbed(
               iframeRef.current.contentWindow,
               selectedServer,
               {
                 tmdbId: numericTmdbId,
-                progressSeconds: savedItem.progressSeconds,
+                progressSeconds: currentSaved.progressSeconds,
                 season: numericSeason,
                 episode: numericEpisode,
               },
               4000
             ).then((res) => {
               if (res.success) {
-                setSyncStatus(`Restored position: ${savedItem.progressSeconds}s`);
+                setSyncStatus(`Restored position: ${currentSaved.progressSeconds}s`);
               }
             });
           }
@@ -163,7 +172,7 @@ export function ScreenScapePlayer({
     return () => {
       window.removeEventListener("message", handleEmbedMessage);
     };
-  }, [numericTmdbId, numericSeason, numericEpisode, savedItem, selectedServer]);
+  }, [numericTmdbId, numericSeason, numericEpisode, selectedServer]);
 
   // Request progress from embed iframe manually or periodically
   const handleSyncFromEmbed = useCallback(async () => {
@@ -242,10 +251,10 @@ export function ScreenScapePlayer({
 
   return (
     <div className={`space-y-3.5 select-none ${className}`}>
-      {/* Player Viewport Container */}
+      {/* Player Viewport Container (Hardware-isolated GPU plane, zero layout transitions) */}
       <div
         id="screenscape-player-container"
-        className={`relative w-full rounded-3xl overflow-hidden bg-black border border-surface-border shadow-2xl transition-all duration-300 ${
+        className={`relative w-full rounded-3xl overflow-hidden bg-black border border-surface-border shadow-2xl transform-gpu [contain:layout_paint] ${
           isTheaterMode ? "aspect-[21/9] max-h-[82vh]" : "aspect-video"
         }`}
       >
@@ -266,29 +275,48 @@ export function ScreenScapePlayer({
           </div>
         ) : (
           <>
-            {/* Loading Shimmer Overlay while Iframe Loads */}
+            {/* Solid Loading Overlay (No backdrop-blur compositing over active video decode) */}
             {isLoadingIframe && (
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/90 backdrop-blur-sm space-y-3 animate-fadeIn">
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/95 space-y-3 p-4 text-center">
                 <Loader2 className="w-8 h-8 text-brand-400 animate-spin" />
-                <p className="text-xs text-gray-400 font-mono tracking-wide">
-                  Connecting to ScreenScape stream...
+                <p className="text-xs text-gray-300 font-mono tracking-wide">
+                  Connecting to stream server...
                 </p>
+                {showSlowStreamHint && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedServer(
+                        selectedServer === VIDLINK_PLAYER_BASE_URL
+                          ? DEFAULT_PLAYER_BASE_URL
+                          : VIDLINK_PLAYER_BASE_URL
+                      )
+                    }
+                    className="mt-1 px-3 py-1.5 rounded-full bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold transition-colors"
+                  >
+                    Taking too long? Switch to {selectedServer === VIDLINK_PLAYER_BASE_URL ? "ScreenScape" : "VidLink Fast CDN"} &rarr;
+                  </button>
+                )}
               </div>
             )}
 
-            {/* Documented ScreenScape Iframe */}
+            {/* Stream Iframe */}
             <iframe
               ref={iframeRef}
               key={`${embedUrl}-${reloadKey}`}
               src={embedUrl}
-              title={`Watch ${title} - ScreenScape Player`}
+              title={`Watch ${title} - Stream Player`}
               width="100%"
               height="100%"
               frameBorder="0"
               allowFullScreen
-              allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write"
-              onLoad={() => setIsLoadingIframe(false)}
-              className="w-full h-full border-0 rounded-2xl"
+              referrerPolicy="origin"
+              allow="autoplay; fullscreen; picture-in-picture; encrypted-media; accelerometer; gyroscope; clipboard-write"
+              onLoad={() => {
+                setIsLoadingIframe(false);
+                setShowSlowStreamHint(false);
+              }}
+              className="w-full h-full border-0 rounded-2xl transform-gpu"
             />
           </>
         )}
@@ -318,24 +346,29 @@ export function ScreenScapePlayer({
 
       {/* Responsive Player Control Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface border border-surface-border">
-        {/* Left: Mirror Server, Audio Language, & postMessage Bridge Status */}
+        {/* Left: One-Click Mirror Server Switcher & Audio Language */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* Mirror Server */}
-          <div className="flex items-center gap-2">
-            <Server className="w-3.5 h-3.5 text-brand-400" />
-            <span className="text-xs font-semibold text-foreground">Server:</span>
-            <select
-              value={selectedServer}
-              onChange={(e) => setSelectedServer(e.target.value)}
-              aria-label="Select Mirror Server"
-              className="h-8 px-2.5 rounded-lg text-xs bg-surface-hover border border-surface-border text-foreground focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium"
-            >
-              {PLAYER_SERVERS.map((server) => (
-                <option key={server.id} value={server.url}>
+          {/* Quick 1-Tap Mirror Server Pills */}
+          <div className="flex items-center gap-1.5">
+            <Server className="w-3.5 h-3.5 text-brand-400 shrink-0" />
+            <span className="text-xs font-semibold text-foreground mr-0.5">Server:</span>
+            {PLAYER_SERVERS.map((server) => {
+              const isActive = selectedServer === server.url;
+              return (
+                <button
+                  key={server.id}
+                  type="button"
+                  onClick={() => setSelectedServer(server.url)}
+                  className={`h-7 px-2.5 rounded-lg text-[11px] font-semibold border transition-colors ${
+                    isActive
+                      ? "bg-brand-600 text-white border-brand-500 shadow-sm"
+                      : "bg-surface-hover text-foreground-muted border-surface-border hover:text-foreground"
+                  }`}
+                >
                   {server.name}
-                </option>
-              ))}
-            </select>
+                </button>
+              );
+            })}
           </div>
 
           {/* Audio Language Option with One-Click Hindi Force */}

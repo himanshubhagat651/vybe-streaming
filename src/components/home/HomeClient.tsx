@@ -193,6 +193,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
           media={featuredMedia}
           items={trendingAll.filter((m) => m.backdropUrl && m.overview)}
           onOpenInfo={(item) => setSelectedMedia(item)}
+          externalPause={Boolean(selectedMedia)}
         />
       )}
 

@@ -57,7 +57,7 @@ export function TvEpisodeDrawer({
       </div>
 
       {/* Episode Grid / List */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3 max-h-[540px] overflow-y-auto pr-1 no-scrollbar scroll-smooth">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3 max-h-[540px] overflow-y-auto pr-1 no-scrollbar">
         {currentSeason?.episodes.map((ep) => {
           const isPlaying =
             activeSeason === selectedSeasonNumber && activeEpisode === ep.episodeNumber;
@@ -67,7 +67,7 @@ export function TvEpisodeDrawer({
               key={ep.episodeNumber}
               onClick={() => onSelectEpisode(selectedSeasonNumber, ep.episodeNumber)}
               className={cn(
-                "flex items-start gap-3.5 p-3 rounded-2xl cursor-pointer transition-all border group",
+                "flex items-start gap-3.5 p-3 rounded-2xl cursor-pointer transition-colors border group",
                 isPlaying
                   ? "bg-brand-600/15 border-brand-500/40 shadow-md ring-1 ring-brand-500/30"
                   : "bg-surface-hover/50 hover:bg-surface-hover border-surface-border/60 hover:border-surface-border"
@@ -76,10 +76,13 @@ export function TvEpisodeDrawer({
               {/* Thumbnail */}
               <div className="relative w-28 h-18 sm:w-32 sm:h-20 rounded-xl overflow-hidden shrink-0 bg-black">
                 {ep.thumbnailUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={ep.thumbnailUrl}
                     alt={ep.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover"
                   />
                 ) : (
                   <div className="w-full h-full bg-surface-hover flex items-center justify-center">

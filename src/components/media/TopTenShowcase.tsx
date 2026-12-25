@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Play, Film, X, Star } from "lucide-react";
 import { MediaItem } from "@/lib/types";
 import { SmartImage } from "@/components/ui/SmartImage";
+import { TrailerBackgroundPlayer } from "@/components/media/TrailerBackgroundPlayer";
 import { cn } from "@/lib/utils";
 
 interface TopTenShowcaseProps {
@@ -333,10 +334,10 @@ export function TopTenShowcase({
         )}
       </div>
 
-      {/* Official YouTube Trailer Modal */}
+      {/* Official Trailer Modal */}
       {trailerMedia && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-md animate-fadeIn"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/90"
           onClick={() => setTrailerMedia(null)}
         >
           <div
@@ -360,16 +361,14 @@ export function TopTenShowcase({
               </button>
             </div>
 
-            {/* Video Iframe Container */}
-            <div className="relative aspect-video w-full bg-black">
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed?listType=search&list=${encodeURIComponent(
-                  trailerMedia.title + " official trailer"
-                )}&autoplay=1&rel=0`}
-                title={`${trailerMedia.title} Trailer`}
-                className="w-full h-full border-0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
+            {/* Hardware-isolated Trailer Video Container */}
+            <div className="relative aspect-video w-full bg-black transform-gpu">
+              <TrailerBackgroundPlayer
+                key={`topten-${trailerMedia.tmdbId}`}
+                title={trailerMedia.title}
+                year={trailerMedia.releaseYear}
+                backdropUrl={trailerMedia.backdropUrl}
+                aspectRatio="card"
               />
             </div>
 

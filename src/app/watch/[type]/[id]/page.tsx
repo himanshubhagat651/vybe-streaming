@@ -184,7 +184,7 @@ function WatchPageContent() {
   });
 
   return (
-    <div className="space-y-8 animate-fadeIn pb-12">
+    <div className="space-y-8 pb-12">
       {/* Back navigation */}
       <div className="flex items-center justify-between">
         <Link
@@ -204,24 +204,12 @@ function WatchPageContent() {
             : "grid-cols-1"
         }`}
       >
-        {/* Left / Center: ScreenScape Player Frame */}
+        {/* Left / Center: Video Player Frame */}
         <div
           className={`${
             media.type === "tv" && seasonsToRender.length > 0 && !isTheaterMode ? "lg:col-span-2" : "col-span-1"
           } space-y-6 relative`}
         >
-          {/* Ambient Cinema Atmospheric Glow */}
-          {media.backdropUrl && (
-            <div
-              className="absolute -inset-4 sm:-inset-8 rounded-3xl opacity-25 blur-3xl -z-10 pointer-events-none transition-opacity duration-1000 hidden md:block"
-              style={{
-                backgroundImage: `url(${media.backdropUrl})`,
-                backgroundSize: "cover",
-                backgroundPosition: "center",
-              }}
-            />
-          )}
-
           <ScreenScapePlayer
             tmdbId={actualTmdbId}
             type={mediaType}

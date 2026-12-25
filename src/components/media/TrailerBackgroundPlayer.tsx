@@ -114,7 +114,17 @@ export function TrailerBackgroundPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canInitTrailer, title, year, provider, onTrailerLoaded]);
 
-  // Pause background video decode smoothly when scrolled out of viewport
+  // Pause background video decode smoothly when scrolled out of viewport OR browser tab hidden
+  const [isTabHidden, setIsTabHidden] = useState(false);
+
+  useEffect(() => {
+    const onVis = () => setIsTabHidden(document.visibilityState === "hidden");
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+
+  const effectivePaused = isPaused || isTabHidden;
+
   useEffect(() => {
     const win = iframeRef.current?.contentWindow;
     if (!win) return;
@@ -123,19 +133,19 @@ export function TrailerBackgroundPlayer({
         win.postMessage(
           JSON.stringify({
             event: "command",
-            func: isPaused ? "pauseVideo" : "playVideo",
+            func: effectivePaused ? "pauseVideo" : "playVideo",
             args: "",
           }),
           "*"
         );
       } else {
         win.postMessage(
-          JSON.stringify({ command: isPaused ? "pause" : "play" }),
+          JSON.stringify({ command: effectivePaused ? "pause" : "play" }),
           "*"
         );
       }
     } catch {}
-  }, [isPaused, provider]);
+  }, [effectivePaused, provider]);
 
   const toggleSound = () => {
     const nextMuted = !isMuted;
@@ -205,7 +215,7 @@ export function TrailerBackgroundPlayer({
             src={embedUrl}
             title={`${title} Official Trailer Preview (${provider})`}
             className={cn(
-              "w-full h-full border-0 object-cover pointer-events-none scale-[1.02] sm:scale-[1.28] origin-center transition-opacity duration-500",
+              "w-full h-full border-0 pointer-events-none scale-100 sm:scale-[1.1] origin-center transform-gpu transition-opacity duration-300",
               iframeLoaded ? "opacity-100" : "opacity-0"
             )}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"

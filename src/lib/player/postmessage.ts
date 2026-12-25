@@ -6,7 +6,7 @@
 
 export const PERMITTED_EMBED_ORIGINS: readonly string[] = [
   "https://web.screenscape.fun",
-  "https://nxsha.screenscape.me",
+  "https://vidlink.pro",
 ];
 
 export function isPermittedOrigin(origin: string): boolean {

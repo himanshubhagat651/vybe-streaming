@@ -14,9 +14,10 @@ interface HeroBannerProps {
   media?: MediaItem;
   items?: MediaItem[];
   onOpenInfo?: (media: MediaItem) => void;
+  externalPause?: boolean;
 }
 
-export function HeroBanner({ media, items, onOpenInfo }: HeroBannerProps) {
+export function HeroBanner({ media, items, onOpenInfo, externalPause = false }: HeroBannerProps) {
   const spotlightItems = (items && items.length > 0)
     ? items.filter((m) => m && m.backdropUrl && m.overview).slice(0, 5)
     : media
@@ -79,7 +80,7 @@ export function HeroBanner({ media, items, onOpenInfo }: HeroBannerProps) {
           title={activeMedia.title}
           year={activeMedia.releaseYear}
           backdropUrl={activeMedia.backdropUrl}
-          isPaused={!isHeroInView}
+          isPaused={!isHeroInView || externalPause}
           aspectRatio="banner"
         />
         {/* Subtle mobile bottom fade into card body */}
