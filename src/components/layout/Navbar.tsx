@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
+import type { SurpriseType, SurpriseScope } from "@/components/media/SurpriseMeModal";
 import {
   Search,
   Sun,
@@ -46,6 +47,7 @@ interface NavbarProps {
 
 export function Navbar({ onToggleSidebar }: NavbarProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const { theme, toggleTheme, setTheme } = useTheme();
   const {
     user,
@@ -67,6 +69,77 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
   const [isSearchOpenMobile, setIsSearchOpenMobile] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSurpriseOpen, setIsSurpriseOpen] = useState(false);
+  const [surprisePreset, setSurprisePreset] = useState<{
+    type: SurpriseType;
+    scope: SurpriseScope;
+    genre: string;
+    label?: string;
+  }>({ type: "all", scope: "world", genre: "all" });
+
+  const openContextualSurprise = () => {
+    let type: SurpriseType = "all";
+    let scope: SurpriseScope = "world";
+    let genre = "all";
+    const labels: string[] = [];
+
+    const searchParams =
+      typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const homeCtx =
+      typeof window !== "undefined" ? (window as any).__vybeSuggestContext : null;
+
+    if (pathname.startsWith("/anime")) {
+      scope = "asian";
+      genre = "anime";
+      labels.push("Anime");
+    } else if (pathname.startsWith("/movie/") || pathname.startsWith("/watch/movie")) {
+      type = "movie";
+      labels.push("Movies");
+    } else if (pathname.startsWith("/tv/") || pathname.startsWith("/watch/tv") || pathname === "/series" || pathname === "/tv") {
+      type = "tv";
+      labels.push("TV Series");
+    } else if (pathname === "/browse" && searchParams) {
+      const t = searchParams.get("type");
+      const r = (searchParams.get("region") || "").toUpperCase();
+      const g = (searchParams.get("genre") || "all").toLowerCase();
+
+      if (t === "movie") {
+        type = "movie";
+        labels.push("Movies");
+      } else if (t === "tv") {
+        type = "tv";
+        labels.push("TV Series");
+      }
+      if (r === "IN") {
+        scope = "india";
+        labels.push("Indian Cinema");
+      } else if (r === "KR" || r === "JP") {
+        scope = "asian";
+        labels.push(r === "KR" ? "Korean" : "Anime / Japan");
+      } else if (r === "US" || r === "GB") {
+        scope = "hollywood";
+        labels.push("Hollywood");
+      }
+      if (g && g !== "all") {
+        genre = g;
+        if (g === "anime") scope = "asian";
+        labels.push(g.charAt(0).toUpperCase() + g.slice(1));
+      }
+    } else if (pathname === "/" && homeCtx) {
+      if (homeCtx.genre && homeCtx.genre !== "all") {
+        genre = homeCtx.genre;
+        if (genre === "anime") scope = "asian";
+        labels.push(genre.charAt(0).toUpperCase() + genre.slice(1));
+      }
+    }
+
+    setSurprisePreset({
+      type,
+      scope,
+      genre,
+      label: labels.length > 0 ? labels.join(" • ") : undefined,
+    });
+    setIsSurpriseOpen(true);
+  };
 
   const profileRef = useRef<HTMLDivElement>(null);
   const genreDropdownRef = useRef<HTMLDivElement>(null);
@@ -447,7 +520,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
           {/* IMDb Surprise Me Button (Responsive: Icon on mobile, Pill on tablet/desktop) */}
           <button
             type="button"
-            onClick={() => setIsSurpriseOpen(true)}
+            onClick={openContextualSurprise}
             title="Surprise Me (IMDb Top Recommendations)"
             aria-label="Surprise Me"
             className="flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-xl sm:rounded-full bg-brand-600/15 hover:bg-brand-600/25 text-brand-300 border border-brand-500/30 text-xs font-semibold transition-colors"
@@ -725,6 +798,10 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
         <SurpriseMeModal
           isOpen={isSurpriseOpen}
           onClose={() => setIsSurpriseOpen(false)}
+          initialType={surprisePreset.type}
+          initialScope={surprisePreset.scope}
+          initialGenre={surprisePreset.genre}
+          contextLabel={surprisePreset.label}
         />
       )}
     </header>

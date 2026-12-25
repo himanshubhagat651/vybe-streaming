@@ -57,6 +57,9 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
   const isInitialRegionMount = useRef(true);
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      (window as any).__vybeSuggestContext = { genre: activeGenre };
+    }
     if (activeGenre === "all") {
       setActiveGenreItems([]);
       return;

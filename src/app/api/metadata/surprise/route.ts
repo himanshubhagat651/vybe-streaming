@@ -33,15 +33,20 @@ const CINEMETA_GENRE_LABEL: Record<string, string> = {
   action: "Action",
   adventure: "Adventure",
   animation: "Animation",
+  anime: "Animation",
   comedy: "Comedy",
   crime: "Crime",
+  documentary: "Documentary",
   drama: "Drama",
+  family: "Family",
   fantasy: "Fantasy",
   horror: "Horror",
+  music: "Music",
   mystery: "Mystery",
   romance: "Romance",
   "sci-fi": "Sci-Fi",
   thriller: "Thriller",
+  war: "War",
 };
 
 const MOVIE_SKIPS = [0, 50, 100, 150, 200, 250, 300, 400, 500, 650, 800];
@@ -280,11 +285,14 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    if (scope === "asian" || scope === "world") {
+    if (scope === "asian" || scope === "world" || genre === "anime") {
       if (type !== "tv") {
         for (const raw of [...(snap.animeMovies || [])]) {
           const item = mapSnapshotItem(raw, "movie", "Japan");
-          if (item) candidates.push(item);
+          if (item) {
+            if (!item.genres.some((g) => g.toLowerCase() === "anime")) item.genres.unshift("Anime");
+            candidates.push(item);
+          }
         }
         for (const raw of [...(snap.korean || [])]) {
           const item = mapSnapshotItem(raw, undefined, "South Korea");
@@ -294,7 +302,10 @@ export async function GET(request: NextRequest) {
       if (type !== "movie") {
         for (const raw of [...(snap.animeTv || [])]) {
           const item = mapSnapshotItem(raw, "tv", "Japan");
-          if (item) candidates.push(item);
+          if (item) {
+            if (!item.genres.some((g) => g.toLowerCase() === "anime")) item.genres.unshift("Anime");
+            candidates.push(item);
+          }
         }
         for (const raw of [...(snap.korean || [])]) {
           const item = mapSnapshotItem(raw, undefined, "South Korea");
@@ -303,8 +314,16 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    if (scope === "world") {
-      for (const raw of [...(snap.trendingMovies || []), ...(snap.popularMovies || []), ...(snap.trendingTv || [])]) {
+    if (scope === "world" || genre !== "all") {
+      for (const raw of [
+        ...(snap.trendingMovies || []),
+        ...(snap.popularMovies || []),
+        ...(snap.enMovies || []),
+        ...(snap.marvel || []),
+        ...(snap.dc || []),
+        ...(snap.trendingTv || []),
+        ...(snap.popularTv || []),
+      ]) {
         const item = mapSnapshotItem(raw);
         if (item) candidates.push(item);
       }
@@ -326,19 +345,28 @@ export async function GET(request: NextRequest) {
         if (item.rating < ratingFloor) return false;
 
         if (genre !== "all") {
-          const target = genre === "sci-fi" ? "sci" : genre;
-          const hasGenre = item.genres.some((g) => g.toLowerCase().includes(target));
-          if (!hasGenre) return false;
+          if (genre === "anime") {
+            const cCountry = (item.countryLabel || "").toLowerCase();
+            const isAnimeItem =
+              item.genres.some((g) => g.toLowerCase().includes("anime")) ||
+              (item.genres.some((g) => g.toLowerCase().includes("animation")) &&
+                (cCountry.includes("japan") || cCountry.includes("korea")));
+            if (!isAnimeItem) return false;
+          } else {
+            const target = genre === "sci-fi" ? "sci" : genre;
+            const hasGenre = item.genres.some((g) => g.toLowerCase().includes(target));
+            if (!hasGenre) return false;
+          }
         }
 
         const c = (item.countryLabel || "").toLowerCase();
-        if (scope === "hollywood" && c && !HOLLYWOOD_COUNTRIES.some((hc) => c.includes(hc))) {
+        if (scope === "hollywood" && (!c || !HOLLYWOOD_COUNTRIES.some((hc) => c.includes(hc)))) {
           return false;
         }
         if (scope === "asian" && !ASIAN_COUNTRIES.some((ac) => c.includes(ac))) {
           return false;
         }
-        if (scope === "india" && c && !c.includes("india")) {
+        if (scope === "india" && (!c || !c.includes("india"))) {
           return false;
         }
         return true;

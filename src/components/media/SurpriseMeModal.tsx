@@ -27,13 +27,17 @@ export interface SurpriseRecommendation extends MediaItem {
   countryLabel?: string;
 }
 
-interface SurpriseMeModalProps {
+export type SurpriseType = "all" | "movie" | "tv";
+export type SurpriseScope = "world" | "india" | "asian" | "hollywood";
+
+export interface SurpriseMeModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialType?: SurpriseType;
+  initialScope?: SurpriseScope;
+  initialGenre?: string;
+  contextLabel?: string;
 }
-
-type SurpriseType = "all" | "movie" | "tv";
-type SurpriseScope = "world" | "india" | "asian" | "hollywood";
 
 const SCOPE_OPTIONS: { id: SurpriseScope; label: string }[] = [
   { id: "world", label: "🌍 Worldwide IMDb" },
@@ -52,15 +56,26 @@ const GENRE_OPTIONS = [
   { id: "comedy", label: "Comedy" },
   { id: "horror", label: "Horror" },
   { id: "romance", label: "Romance" },
+  { id: "anime", label: "Anime" },
+  { id: "fantasy", label: "Fantasy" },
+  { id: "adventure", label: "Adventure" },
+  { id: "mystery", label: "Mystery" },
   { id: "animation", label: "Animation" },
 ];
 
-export function SurpriseMeModal({ isOpen, onClose }: SurpriseMeModalProps) {
+export function SurpriseMeModal({
+  isOpen,
+  onClose,
+  initialType = "all",
+  initialScope = "world",
+  initialGenre = "all",
+  contextLabel,
+}: SurpriseMeModalProps) {
   const { isInWatchlist, addToWatchlist, removeFromWatchlist } = useUserData();
 
-  const [mediaType, setMediaType] = useState<SurpriseType>("all");
-  const [scope, setScope] = useState<SurpriseScope>("world");
-  const [genre, setGenre] = useState<string>("all");
+  const [mediaType, setMediaType] = useState<SurpriseType>(initialType);
+  const [scope, setScope] = useState<SurpriseScope>(initialScope);
+  const [genre, setGenre] = useState<string>(initialGenre);
   const [eliteOnly, setEliteOnly] = useState<boolean>(false);
 
   const [queue, setQueue] = useState<SurpriseRecommendation[]>([]);
@@ -69,6 +84,18 @@ export function SurpriseMeModal({ isOpen, onClose }: SurpriseMeModalProps) {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const seenIdsRef = useRef<Set<string>>(new Set());
+  const requestSeqRef = useRef<number>(0);
+  const prevOpenRef = useRef<boolean>(false);
+
+  // Sync active tab / route defaults whenever modal transitions from closed -> open
+  useEffect(() => {
+    if (isOpen && !prevOpenRef.current) {
+      setMediaType(initialType);
+      setScope(initialScope);
+      setGenre(initialGenre);
+    }
+    prevOpenRef.current = isOpen;
+  }, [isOpen, initialType, initialScope, initialGenre]);
 
   const fetchBatch = useCallback(
     async (
@@ -77,8 +104,11 @@ export function SurpriseMeModal({ isOpen, onClose }: SurpriseMeModalProps) {
       targetGenre: string,
       onlyElite: boolean
     ) => {
+      const seq = ++requestSeqRef.current;
       setIsLoading(true);
       setErrorMsg(null);
+      setQueue([]);
+      setActiveIndex(0);
       try {
         const params = new URLSearchParams({
           type: targetType,
@@ -89,6 +119,8 @@ export function SurpriseMeModal({ isOpen, onClose }: SurpriseMeModalProps) {
         const res = await fetch(`/api/metadata/surprise?${params.toString()}`);
         if (!res.ok) throw new Error("Could not load IMDb recommendations");
         const data = await res.json();
+        if (seq !== requestSeqRef.current) return;
+
         const freshList: SurpriseRecommendation[] = Array.isArray(data?.results) ? data.results : [];
 
         // Prioritize titles not shown yet in this session
@@ -103,9 +135,12 @@ export function SurpriseMeModal({ isOpen, onClose }: SurpriseMeModalProps) {
         setActiveIndex(0);
         setPoolCount(Number(data?.poolCount || ordered.length));
       } catch (err: any) {
+        if (seq !== requestSeqRef.current) return;
         setErrorMsg(err?.message || "Failed to load recommendations.");
       } finally {
-        setIsLoading(false);
+        if (seq === requestSeqRef.current) {
+          setIsLoading(false);
+        }
       }
     },
     []
@@ -198,9 +233,12 @@ export function SurpriseMeModal({ isOpen, onClose }: SurpriseMeModalProps) {
                 <Sparkles className="w-4 h-4 text-amber-400" />
               </h2>
               <p className="text-[11px] text-foreground-muted">
+                {contextLabel && (
+                  <span className="text-brand-400 font-semibold mr-1.5">[{contextLabel}]</span>
+                )}
                 {poolCount > 0
-                  ? `Curated from ${poolCount} top IMDb-rated global picks`
-                  : "Discover critically acclaimed cinema worldwide"}
+                  ? `Curated from ${poolCount} top IMDb-rated matching picks`
+                  : "Recommending strictly based on your active tab"}
               </p>
             </div>
           </div>
@@ -273,19 +311,24 @@ export function SurpriseMeModal({ isOpen, onClose }: SurpriseMeModalProps) {
                 {opt.label}
               </button>
             ))}
+          </div>
 
-            <select
-              value={genre}
-              onChange={(e) => setGenre(e.target.value)}
-              aria-label="Filter surprise recommendations by genre"
-              className="ml-auto h-7 px-2 rounded-lg text-[11px] font-semibold bg-surface border border-surface-border text-foreground focus:outline-none focus:ring-1 focus:ring-brand-500"
-            >
-              {GENRE_OPTIONS.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.label}
-                </option>
-              ))}
-            </select>
+          {/* Scrollable Genre Tab Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar scrollbar-none">
+            {GENRE_OPTIONS.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => setGenre(g.id)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border transition-colors ${
+                  genre === g.id
+                    ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
+                    : "bg-surface text-foreground-muted border-surface-border hover:text-foreground"
+                }`}
+              >
+                {g.label}
+              </button>
+            ))}
           </div>
         </div>
 
