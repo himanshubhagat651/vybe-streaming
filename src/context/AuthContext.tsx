@@ -3,7 +3,11 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { UserProfile, SupportedLanguage, SupportedTheme, SupabaseConfigStatus } from "../lib/types";
 import { getSupabaseConfigStatus } from "../lib/supabase/config";
-import { getSupabaseBrowserClient } from "../lib/supabase/client";
+
+async function loadSupabaseClient() {
+  const { getSupabaseBrowserClient } = await import("../lib/supabase/client");
+  return getSupabaseBrowserClient();
+}
 
 // Pre-defined test accounts for testing multi-account isolation across page reloads
 export const TEST_ACCOUNTS: Record<string, UserProfile> = {
@@ -57,9 +61,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const status = getSupabaseConfigStatus();
     setConfigStatus(status);
 
+    let authSubscription: { unsubscribe: () => void } | undefined;
+
     if (status.isConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      if (supabase) {
+      loadSupabaseClient().then((supabase) => {
+        if (!supabase) {
+          setUser(null);
+          setIsLoading(false);
+          return;
+        }
         // Fetch Supabase session
         supabase.auth.getSession().then(({ data }: { data: { session: any } }) => {
           const session = data?.session;
@@ -81,11 +91,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
           }
         );
-
-        return () => {
-          authListener?.subscription.unsubscribe();
-        };
-      }
+        authSubscription = authListener?.subscription;
+      });
+      return () => {
+        authSubscription?.unsubscribe();
+      };
     } else {
       // Local isolated session persistence for demo mode
       try {
@@ -113,7 +123,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const fetchSupabaseProfile = async (userId: string, email: string | null) => {
-    const supabase = getSupabaseBrowserClient();
+    const supabase = await loadSupabaseClient();
     if (!supabase) return;
 
     try {
@@ -159,7 +169,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const status = getSupabaseConfigStatus();
 
     if (status.isConfigured) {
-      const supabase = getSupabaseBrowserClient();
+      const supabase = await loadSupabaseClient();
       if (!supabase) return { error: "Supabase client not initialized" };
       if (!password) return { error: "Password is required" };
 
@@ -224,7 +234,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const status = getSupabaseConfigStatus();
 
     if (status.isConfigured) {
-      const supabase = getSupabaseBrowserClient();
+      const supabase = await loadSupabaseClient();
       if (!supabase) return { error: "Supabase client not initialized" };
       if (!password) return { error: "Password is required" };
 
@@ -280,7 +290,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const status = getSupabaseConfigStatus();
 
     if (status.isConfigured) {
-      const supabase = getSupabaseBrowserClient();
+      const supabase = await loadSupabaseClient();
       if (supabase) {
         await supabase.auth.signOut();
       }
@@ -322,7 +332,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const status = getSupabaseConfigStatus();
 
     if (status.isConfigured) {
-      const supabase = getSupabaseBrowserClient();
+      const supabase = await loadSupabaseClient();
       if (!supabase) return { error: "Supabase client not initialized" };
 
       const { error } = await supabase

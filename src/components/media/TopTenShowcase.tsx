@@ -173,7 +173,7 @@ export function TopTenShowcase({
                     backdropUrl={item.backdropUrl}
                     preferBackdrop={true}
                     alt={item.title}
-                    priority={true}
+                    priority={index === 0}
                     className="w-full h-full object-cover md:group-hover:scale-105 md:transition-transform md:duration-500 ease-out"
                     fallback={<div className="w-full h-full bg-gradient-to-br from-brand-950 via-surface to-black" />}
                   />
@@ -287,7 +287,7 @@ export function TopTenShowcase({
                     posterUrl={item.posterUrl}
                     backdropUrl={item.backdropUrl}
                     alt={item.title}
-                    priority={index < 5}
+                    priority={index < 2}
                     className="w-full h-full object-cover md:group-hover:scale-105 md:transition-transform md:duration-300"
                     fallback={<div className="w-full h-full bg-gradient-to-br from-surface to-surface-hover" />}
                   />

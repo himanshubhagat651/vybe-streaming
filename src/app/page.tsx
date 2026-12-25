@@ -1,10 +1,35 @@
 import React from "react";
 import { getMetadataProvider } from "@/lib/metadata";
 import { getAllIndianCinema, getAllIndianSeries } from "@/lib/demoData";
+import { MediaItem } from "@/lib/types";
 import { HomeClient, HomeInitialData } from "@/components/home/HomeClient";
 
-// Revalidate SSR catalog every 30 minutes for instant initial HTML + fresh ScreenScape posters
-export const revalidate = 1800;
+// Revalidate SSR catalog every hour for fast Edge HIT responses
+export const revalidate = 3600;
+
+function slimCardItem(item: MediaItem, keepFullOverview: boolean = false): MediaItem {
+  const shortOverview =
+    !keepFullOverview && item.overview && item.overview.length > 200
+      ? `${item.overview.slice(0, 197)}...`
+      : item.overview || "";
+  return {
+    id: item.id,
+    tmdbId: item.tmdbId,
+    type: item.type,
+    title: item.title,
+    posterUrl: item.posterUrl,
+    backdropUrl: item.backdropUrl,
+    rating: item.rating,
+    voteCount: item.voteCount,
+    releaseYear: item.releaseYear,
+    runtime: item.runtime,
+    quality: item.quality,
+    genres: (item.genres || []).slice(0, 2),
+    cast: [],
+    overview: shortOverview,
+    languageAvailable: item.languageAvailable,
+  };
+}
 
 export default async function HomePage() {
   const provider = getMetadataProvider();
@@ -34,20 +59,27 @@ export default async function HomePage() {
   const allItems = trendingData.results || [];
   const featuredMedia = allItems.find((m) => m.backdropUrl && m.overview) || allItems[0] || null;
 
-  const indianCinemaList =
+  const indianCinemaList = (
     (indianMoviesData.results?.length ?? 0) > 0
-      ? indianMoviesData.results.slice(0, 24)
-      : getAllIndianCinema().slice(0, 24);
+      ? indianMoviesData.results
+      : getAllIndianCinema()
+  )
+    .slice(0, 14)
+    .map((m) => slimCardItem(m));
 
-  const indianSeriesList =
+  const indianSeriesList = (
     (indianTvData.results?.length ?? 0) > 0
-      ? indianTvData.results.slice(0, 24)
-      : getAllIndianSeries().slice(0, 24);
+      ? indianTvData.results
+      : getAllIndianSeries()
+  )
+    .slice(0, 14)
+    .map((m) => slimCardItem(m));
 
-  const initialRegionalItems =
+  const initialRegionalItems = (
     (indianAllData.results?.length ?? 0) > 0
-      ? indianAllData.results.slice(0, 24)
-      : [...indianCinemaList.slice(0, 16), ...indianSeriesList.slice(0, 8)];
+      ? indianAllData.results.slice(0, 14).map((m) => slimCardItem(m))
+      : [...indianCinemaList.slice(0, 10), ...indianSeriesList.slice(0, 4)]
+  );
 
   const listWithAnime = [...(genreList || [])];
   if (!listWithAnime.some((g) => g.slug === "anime")) {
@@ -56,11 +88,11 @@ export default async function HomePage() {
 
   const initialData: HomeInitialData = {
     featuredMedia,
-    trendingAll: allItems.slice(0, 24),
-    trendingMovies: (trendingMoviesData.results || []).slice(0, 24),
-    trendingSeries: (trendingSeriesData.results || []).slice(0, 24),
-    popularSeries: (popSeriesData.results || []).slice(0, 24),
-    animeList: (animeData.results || []).slice(0, 24),
+    trendingAll: allItems.slice(0, 14).map((m, i) => slimCardItem(m, i < 5)),
+    trendingMovies: (trendingMoviesData.results || []).slice(0, 14).map((m) => slimCardItem(m)),
+    trendingSeries: (trendingSeriesData.results || []).slice(0, 14).map((m) => slimCardItem(m)),
+    popularSeries: (popSeriesData.results || []).slice(0, 14).map((m) => slimCardItem(m)),
+    animeList: (animeData.results || []).slice(0, 14).map((m) => slimCardItem(m)),
     indianCinemaList,
     indianSeriesList,
     initialRegionalItems,

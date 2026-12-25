@@ -13,6 +13,7 @@ interface MediaRowProps {
   viewAllHref?: string;
   onOpenInfo?: (media: MediaItem) => void;
   maxItems?: number;
+  priorityRow?: boolean;
 }
 
 function MediaRowComponent({
@@ -21,7 +22,8 @@ function MediaRowComponent({
   items,
   viewAllHref,
   onOpenInfo,
-  maxItems = 20,
+  maxItems = 14,
+  priorityRow = false,
 }: MediaRowProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number | null>(null);
@@ -167,7 +169,7 @@ function MediaRowComponent({
             key={item.id}
             className="w-[145px] xs:w-[165px] sm:w-[185px] md:w-[205px] lg:w-[220px] 2xl:w-[250px] 3xl:w-[280px] shrink-0"
           >
-            <MediaCard media={item} onOpenInfo={onOpenInfo} priority={idx < 4} />
+            <MediaCard media={item} onOpenInfo={onOpenInfo} priority={Boolean(priorityRow && idx < 3)} />
           </div>
         ))}
       </div>

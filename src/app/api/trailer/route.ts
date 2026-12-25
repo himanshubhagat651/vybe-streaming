@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
               "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36",
             "Accept-Language": "en-US,en;q=0.9",
           },
+          signal: AbortSignal.timeout(2800),
           next: { revalidate: 86400 },
         });
 
@@ -44,21 +45,26 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // 2. Fetch DailyMotion video ID (either as primary if requested, or as fallback)
-    try {
-      const qDm = encodeURIComponent(`${cleanTitle} trailer`);
-      const dmRes = await fetch(
-        `https://api.dailymotion.com/videos?search=${qDm}&limit=1&fields=id,title`,
-        { next: { revalidate: 86400 } }
-      );
-      if (dmRes.ok) {
-        const dmData = await dmRes.json();
-        if (Array.isArray(dmData.list) && dmData.list.length > 0 && dmData.list[0]?.id) {
-          dmVideoId = dmData.list[0].id;
+    // 2. Fetch DailyMotion video ID ONLY if requested explicitly or YouTube failed
+    if (requestedProvider === "dailymotion" || !ytVideoId) {
+      try {
+        const qDm = encodeURIComponent(`${cleanTitle} trailer`);
+        const dmRes = await fetch(
+          `https://api.dailymotion.com/videos?search=${qDm}&limit=1&fields=id,title`,
+          {
+            signal: AbortSignal.timeout(2500),
+            next: { revalidate: 86400 },
+          }
+        );
+        if (dmRes.ok) {
+          const dmData = await dmRes.json();
+          if (Array.isArray(dmData.list) && dmData.list.length > 0 && dmData.list[0]?.id) {
+            dmVideoId = dmData.list[0].id;
+          }
         }
+      } catch (err) {
+        console.warn("DailyMotion search API fetch error:", err);
       }
-    } catch (err) {
-      console.warn("DailyMotion search API fetch error:", err);
     }
 
     // Determine primary provider

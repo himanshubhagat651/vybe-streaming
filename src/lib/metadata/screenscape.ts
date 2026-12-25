@@ -72,19 +72,28 @@ export class ScreenScapeProvider implements MetadataProvider {
   }
 
   private async fetchScreenScapeJson(url: string, revalidateSeconds: number = 3600): Promise<any | null> {
-    for (const headers of [PRIMARY_HEADERS, MINIMAL_HEADERS]) {
-      try {
-        const res = await fetch(url, {
-          headers,
-          next: { revalidate: revalidateSeconds },
-          signal: AbortSignal.timeout(6500),
-        });
-        if (res.ok) {
-          return await res.json();
-        }
-      } catch {
-        // Retry with minimal headers or fall through cleanly
+    try {
+      const res = await fetch(url, {
+        headers: PRIMARY_HEADERS,
+        next: { revalidate: revalidateSeconds },
+        signal: AbortSignal.timeout(2800),
+      });
+      if (res.ok) {
+        return await res.json();
       }
+      // Retry once with minimal headers only if blocked/rejected (not on timeout)
+      if (res.status === 403 || res.status === 429) {
+        const retry = await fetch(url, {
+          headers: MINIMAL_HEADERS,
+          next: { revalidate: revalidateSeconds },
+          signal: AbortSignal.timeout(2200),
+        });
+        if (retry.ok) {
+          return await retry.json();
+        }
+      }
+    } catch {
+      // Timeout or network error: return null promptly so local snapshots serve immediately
     }
     return null;
   }

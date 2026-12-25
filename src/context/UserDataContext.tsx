@@ -4,7 +4,11 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import { MediaType, WatchlistItem, WatchHistoryItem } from "../lib/types";
 import { useAuth } from "./AuthContext";
 import { getSupabaseConfigStatus } from "../lib/supabase/config";
-import { getSupabaseBrowserClient } from "../lib/supabase/client";
+
+async function loadSupabaseClient() {
+  const { getSupabaseBrowserClient } = await import("../lib/supabase/client");
+  return getSupabaseBrowserClient();
+}
 
 // Initial seed data for test accounts to verify multi-account isolation out-of-the-box
 const INITIAL_DEMO_DATA: Record<string, { watchlist: WatchlistItem[]; history: WatchHistoryItem[] }> = {
@@ -154,7 +158,7 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
       const config = getSupabaseConfigStatus();
 
       if (config.isConfigured && user) {
-        const supabase = getSupabaseBrowserClient();
+        const supabase = await loadSupabaseClient();
         if (supabase) {
           try {
             // Load Watchlist
@@ -330,7 +334,7 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
 
       const config = getSupabaseConfigStatus();
       if (config.isConfigured && user) {
-        const supabase = getSupabaseBrowserClient();
+        const supabase = await loadSupabaseClient();
         if (supabase) {
           try {
             await supabase.from("watchlists").insert({
@@ -368,7 +372,7 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
 
       const config = getSupabaseConfigStatus();
       if (config.isConfigured && user) {
-        const supabase = getSupabaseBrowserClient();
+        const supabase = await loadSupabaseClient();
         if (supabase) {
           try {
             await supabase
@@ -464,7 +468,7 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
 
       const config = getSupabaseConfigStatus();
       if (config.isConfigured && user) {
-        const supabase = getSupabaseBrowserClient();
+        const supabase = await loadSupabaseClient();
         if (supabase) {
           try {
             await supabase.from("watch_history").upsert(
@@ -525,7 +529,7 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
 
       const config = getSupabaseConfigStatus();
       if (config.isConfigured && user) {
-        const supabase = getSupabaseBrowserClient();
+        const supabase = await loadSupabaseClient();
         if (supabase) {
           try {
             let query = supabase
@@ -554,7 +558,7 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
 
     const config = getSupabaseConfigStatus();
     if (config.isConfigured && user) {
-      const supabase = getSupabaseBrowserClient();
+      const supabase = await loadSupabaseClient();
       if (supabase) {
         try {
           await supabase.from("watch_history").delete().eq("user_id", user.id);

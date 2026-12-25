@@ -13,7 +13,7 @@ import {
   Compass,
   Sparkles,
 } from "lucide-react";
-import { DEMO_GENRES } from "@/lib/demoData";
+import { ALL_GENRES } from "@/lib/genres";
 import { cn } from "@/lib/utils";
 import { useUserData } from "@/context/UserDataContext";
 
@@ -186,7 +186,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                   Top Genres
                 </h4>
                 <div className="flex flex-wrap gap-1.5 px-2">
-                  {DEMO_GENRES.slice(1).map((genre) => (
+                  {ALL_GENRES.slice(1, 8).map((genre) => (
                     <Link
                       key={genre.id}
                       href={`/browse?genre=${genre.slug}`}

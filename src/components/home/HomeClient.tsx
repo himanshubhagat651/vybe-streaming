@@ -12,7 +12,6 @@ import { fetchByGenre, fetchByRegion, fetchTrending, fetchPopular, fetchGenres }
 import { RegionTabBar } from "@/components/media/RegionTabBar";
 import { getRegionByCode, getStoredSelectedRegion, setStoredSelectedRegion } from "@/lib/regions";
 import { ALL_GENRES, getGenreBySlug } from "@/lib/genres";
-import { getAllIndianCinema, getAllIndianSeries } from "@/lib/demoData";
 import { History, Play, Sparkles, ChevronDown, Search, X } from "lucide-react";
 import { useUserData } from "@/context/UserDataContext";
 
@@ -149,33 +148,29 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
         if (!isCancelled) {
           let res = data.results || [];
           if (res.length === 0 && selectedRegion.toUpperCase() === "IN") {
-            const cinema = getAllIndianCinema();
-            const series = getAllIndianSeries();
-            let fallback = [...cinema, ...series];
+            let fallback = [...initialData.indianCinemaList, ...initialData.indianSeriesList];
             if (selectedSubLang !== "all") {
               fallback = fallback.filter((m) =>
                 m.languageAvailable?.includes(selectedSubLang) ||
                 (selectedSubLang === "hi" && m.languageAvailable?.includes("hindi"))
               );
             }
-            res = fallback.slice(0, 20);
+            res = fallback.slice(0, 16);
           }
-          setRegionalItems(res.slice(0, 24));
+          setRegionalItems(res.slice(0, 16));
         }
       })
       .catch(() => {
         if (!isCancelled) {
           if (selectedRegion.toUpperCase() === "IN") {
-            const cinema = getAllIndianCinema();
-            const series = getAllIndianSeries();
-            let fallback = [...cinema, ...series];
+            let fallback = [...initialData.indianCinemaList, ...initialData.indianSeriesList];
             if (selectedSubLang !== "all") {
               fallback = fallback.filter((m) =>
                 m.languageAvailable?.includes(selectedSubLang) ||
                 (selectedSubLang === "hi" && m.languageAvailable?.includes("hindi"))
               );
             }
-            setRegionalItems(fallback.slice(0, 20));
+            setRegionalItems(fallback.slice(0, 16));
           } else {
             setRegionalItems([]);
           }
@@ -188,7 +183,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
     return () => {
       isCancelled = true;
     };
-  }, [selectedRegion, selectedSubLang, initialData.initialRegionalItems.length]);
+  }, [selectedRegion, selectedSubLang, initialData.initialRegionalItems.length, initialData.indianCinemaList, initialData.indianSeriesList]);
 
   return (
     <div className="space-y-10">
@@ -475,14 +470,14 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
       <MediaRow
         title="🇮🇳 Desi Hits & Pan-Indian Cinema"
         subtitle="Blockbusters across Bollywood, Tollywood, Kollywood, Mollywood, Sandalwood & regional industries"
-        items={indianCinemaList.length > 0 ? indianCinemaList : getAllIndianCinema().slice(0, 24)}
+        items={indianCinemaList}
         viewAllHref="/browse?region=IN&type=movie"
         onOpenInfo={(item) => setSelectedMedia(item)}
       />
 
       {/* Dedicated South Indian Cinema Row */}
       {(() => {
-        const southMovies = (indianCinemaList.length > 0 ? indianCinemaList : getAllIndianCinema())
+        const southMovies = indianCinemaList
           .filter(
             (m) =>
               m.languageAvailable?.some((l) =>
@@ -492,7 +487,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
                 m.id.includes(id)
               )
           )
-          .slice(0, 20);
+          .slice(0, 14);
         if (southMovies.length === 0) return null;
         return (
           <MediaRow
@@ -509,7 +504,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
       <MediaRow
         title="🇮🇳 Top Indian Web Series & OTT Hits"
         subtitle="Binge-worthy Indian crime thrillers, drama, and comedy series (Mirzapur, Sacred Games, The Family Man, Panchayat)"
-        items={indianSeriesList.length > 0 ? indianSeriesList : getAllIndianSeries().slice(0, 24)}
+        items={indianSeriesList}
         viewAllHref="/browse?region=IN&type=tv"
         onOpenInfo={(item) => setSelectedMedia(item)}
       />

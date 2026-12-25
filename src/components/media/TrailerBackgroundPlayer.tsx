@@ -28,12 +28,33 @@ export function TrailerBackgroundPlayer({
   const [embedUrl, setEmbedUrl] = useState<string | null>(null);
   const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(true);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [canInitTrailer, setCanInitTrailer] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
+  // Defer trailer network fetch & heavy YouTube player mount until after initial paint + hydration
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const start = () => {
+      timer = setTimeout(() => setCanInitTrailer(true), 220);
+    };
+    if (document.readyState === "complete") {
+      start();
+    } else {
+      window.addEventListener("load", start, { once: true });
+      timer = setTimeout(() => setCanInitTrailer(true), 450);
+    }
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("load", start);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!canInitTrailer) return;
+
     let isCancelled = false;
     setIsLoading(true);
     setIframeLoaded(false);
@@ -91,7 +112,7 @@ export function TrailerBackgroundPlayer({
       isCancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [title, year, provider, onTrailerLoaded]);
+  }, [canInitTrailer, title, year, provider, onTrailerLoaded]);
 
   // Pause background video decode smoothly when scrolled out of viewport
   useEffect(() => {
