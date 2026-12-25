@@ -6,6 +6,7 @@ import { Dices, Play, Star, Bookmark, Check, RefreshCw, X, Sparkles, Film, Tv } 
 import { MediaItem } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { SmartImage } from "@/components/ui/SmartImage";
 import { useUserData } from "@/context/UserDataContext";
 import { playDice, playSuccess, playHeart, playPop } from "@/lib/audio";
 import { DEMO_MEDIA } from "@/lib/demoData";
@@ -148,18 +149,18 @@ export function SurpriseMeModal({
               {/* Media Card Showcase */}
               <div className="flex gap-4 sm:gap-5 items-start">
                 <div className="w-24 sm:w-32 aspect-poster rounded-2xl overflow-hidden bg-surface-hover shrink-0 border border-surface-border shadow-md">
-                  {selectedItem.posterUrl ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={selectedItem.posterUrl}
-                      alt={selectedItem.title}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-foreground-muted">
-                      {selectedItem.type === "tv" ? <Tv className="w-8 h-8" /> : <Film className="w-8 h-8" />}
-                    </div>
-                  )}
+                  <SmartImage
+                    posterUrl={selectedItem.posterUrl}
+                    backdropUrl={selectedItem.backdropUrl}
+                    alt={selectedItem.title}
+                    priority={true}
+                    className="w-full h-full object-cover"
+                    fallback={
+                      <div className="w-full h-full flex items-center justify-center text-foreground-muted">
+                        {selectedItem.type === "tv" ? <Tv className="w-8 h-8" /> : <Film className="w-8 h-8" />}
+                      </div>
+                    }
+                  />
                 </div>
 
                 <div className="flex-1 min-w-0 space-y-2">

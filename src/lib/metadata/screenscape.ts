@@ -423,7 +423,10 @@ export class ScreenScapeProvider implements MetadataProvider {
       s
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase();
+        .toLowerCase()
+        .replace(/aa+/g, "a")
+        .replace(/ee+/g, "i")
+        .replace(/oo+/g, "u");
     const q = norm(query.trim());
     const pool = this.getLocalCatalogPool();
     let matched = pool.filter(

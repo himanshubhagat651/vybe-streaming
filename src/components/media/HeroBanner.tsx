@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { SurpriseMeModal } from "./SurpriseMeModal";
 import { TrailerBackgroundPlayer } from "./TrailerBackgroundPlayer";
+import { SmartImage } from "@/components/ui/SmartImage";
 import { playDice, playPop } from "@/lib/audio";
 import { cn } from "@/lib/utils";
 
@@ -234,9 +235,11 @@ export function HeroBanner({ media, items, onOpenInfo }: HeroBannerProps) {
                       : "border-transparent opacity-50 hover:opacity-100 hover:scale-105"
                   )}
                 >
-                  <img
-                    src={item.posterUrl || item.backdropUrl || ""}
+                  <SmartImage
+                    posterUrl={item.posterUrl}
+                    backdropUrl={item.backdropUrl}
                     alt={item.title}
+                    priority={true}
                     className="w-full h-full object-cover"
                   />
                   {isSelected && (

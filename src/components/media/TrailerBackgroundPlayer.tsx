@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { Volume2, VolumeX, Clapperboard, Maximize2 } from "lucide-react";
+import { SmartImage } from "@/components/ui/SmartImage";
 import { playPop } from "@/lib/audio";
 import { cn } from "@/lib/utils";
 
@@ -168,12 +169,12 @@ export function TrailerBackgroundPlayer({
     <div className={cn("relative w-full h-full overflow-hidden bg-black select-none", className)}>
       {/* Instant crisp backdrop image behind trailer stream while video initializes */}
       {backdropUrl && (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
-          src={backdropUrl}
+        <SmartImage
+          backdropUrl={backdropUrl}
+          preferBackdrop={true}
           alt={title}
-          decoding="async"
-          className="absolute inset-0 w-full h-full object-cover opacity-80 pointer-events-none"
+          priority={true}
+          className="absolute inset-0 w-full h-full object-cover opacity-85 pointer-events-none"
         />
       )}
 

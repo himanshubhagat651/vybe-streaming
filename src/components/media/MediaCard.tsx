@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Play, Star, Bookmark, Check, Info, Film, Tv, Heart } from "lucide-react";
 import { MediaItem } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
+import { SmartImage } from "@/components/ui/SmartImage";
 import { cn } from "@/lib/utils";
 import { useUserData } from "@/context/UserDataContext";
 import { playPop, playHeart } from "@/lib/audio";
@@ -47,52 +48,14 @@ function setTitleLiked(key: string, val: boolean) {
   } catch {}
 }
 
-function getCardPosterUrl(url?: string | null): string {
-  if (!url) return "";
-  // Downsize TMDB poster w500 -> w342 for crisp card thumbnails with ~50% faster network & decode
-  if (url.includes("image.tmdb.org/t/p/w500/")) {
-    return url.replace("image.tmdb.org/t/p/w500/", "image.tmdb.org/t/p/w342/");
-  }
-  return url;
-}
-
 function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardProps) {
   const { isInWatchlist, addToWatchlist, removeFromWatchlist } = useUserData();
-
-  const initialPoster = getCardPosterUrl(media.posterUrl) || media.backdropUrl || "";
-  const [currentSrc, setCurrentSrc] = useState<string>(initialPoster);
-  const [fallbackStep, setFallbackStep] = useState<number>(0);
-  const [imgError, setImgError] = useState(!initialPoster);
-  const [imgLoaded, setImgLoaded] = useState(false);
-
   const likeKey = `${media.type}_${media.tmdbId}`;
   const [isLiked, setIsLiked] = useState<boolean>(false);
 
   useEffect(() => {
-    const nextInitial = getCardPosterUrl(media.posterUrl) || media.backdropUrl || "";
-    setCurrentSrc(nextInitial);
-    setFallbackStep(0);
-    setImgError(!nextInitial);
-    setImgLoaded(false);
-  }, [media.posterUrl, media.backdropUrl]);
-
-  useEffect(() => {
     setIsLiked(isTitleLiked(likeKey));
   }, [likeKey]);
-
-  const handleImageError = () => {
-    if (fallbackStep === 0 && media.posterUrl && media.posterUrl !== currentSrc) {
-      setFallbackStep(1);
-      setCurrentSrc(media.posterUrl);
-      setImgLoaded(false);
-    } else if (fallbackStep <= 1 && media.backdropUrl && media.backdropUrl !== currentSrc) {
-      setFallbackStep(2);
-      setCurrentSrc(media.backdropUrl);
-      setImgLoaded(false);
-    } else {
-      setImgError(true);
-    }
-  };
 
   const toggleLike = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -136,58 +99,52 @@ function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardPr
   };
 
   const watchUrl = `/watch/${media.type}/${media.tmdbId}`;
-  const hasValidImage = Boolean(currentSrc) && !imgError;
+
+  const fallbackPosterCard = (
+    <div className="w-full h-full flex flex-col items-center justify-between p-4 text-center bg-gradient-to-br from-brand-950/70 via-surface to-background border-b border-surface-border/50 relative overflow-hidden select-none">
+      <div className="w-full flex items-center justify-between z-10 pt-1">
+        <span className="text-[10px] uppercase font-mono font-bold tracking-wider text-brand-400 px-2 py-0.5 rounded-full bg-brand-500/15 border border-brand-500/25">
+          {media.type === "tv" ? "TV Series" : "Cinema"}
+        </span>
+        {media.releaseYear && (
+          <span className="text-[10px] font-mono text-foreground-muted">{media.releaseYear}</span>
+        )}
+      </div>
+
+      <div className="my-auto flex flex-col items-center gap-2 max-w-[92%] z-10">
+        <div className="w-12 h-12 rounded-2xl bg-brand-600/25 text-brand-300 flex items-center justify-center border border-brand-500/25">
+          {media.type === "tv" ? <Tv className="w-6 h-6" /> : <Film className="w-6 h-6" />}
+        </div>
+        <p className="text-sm font-bold text-foreground line-clamp-3 leading-snug tracking-tight">
+          {media.title}
+        </p>
+        {media.genres?.[0] && (
+          <span className="text-[10px] text-foreground-muted uppercase tracking-wider">
+            {media.genres.slice(0, 2).join(" • ")}
+          </span>
+        )}
+      </div>
+
+      <div className="w-full text-center z-10 pb-1">
+        <span className="text-[9px] text-brand-400/70 font-mono tracking-widest uppercase">
+          Vybe Stream
+        </span>
+      </div>
+    </div>
+  );
 
   return (
     <div className="group relative flex flex-col rounded-2xl overflow-hidden bg-surface border border-surface-border transition-transform duration-200 ease-out md:hover:-translate-y-1.5 hover:border-brand-500/40 active:scale-[0.98] select-none card-contain shadow-sm">
-      {/* Poster Image Container */}
+      {/* Poster Image Container (Instant display, zero opacity-0 hiding, automatic ISP proxy fallback) */}
       <Link href={watchUrl} className="relative aspect-poster w-full overflow-hidden bg-surface-hover block">
-        {hasValidImage ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={currentSrc}
-            alt={media.title}
-            loading={priority ? "eager" : "lazy"}
-            decoding="async"
-            onLoad={() => setImgLoaded(true)}
-            onError={handleImageError}
-            className={cn(
-              "w-full h-full object-cover transition-opacity duration-300 md:group-hover:scale-105 md:transition-transform md:duration-300",
-              imgLoaded ? "opacity-100" : "opacity-0"
-            )}
-          />
-        ) : (
-          <div className="w-full h-full flex flex-col items-center justify-between p-4 text-center bg-gradient-to-br from-brand-950/70 via-surface to-background border-b border-surface-border/50 relative overflow-hidden select-none">
-            <div className="w-full flex items-center justify-between z-10 pt-1">
-              <span className="text-[10px] uppercase font-mono font-bold tracking-wider text-brand-400 px-2 py-0.5 rounded-full bg-brand-500/15 border border-brand-500/25">
-                {media.type === "tv" ? "TV Series" : "Cinema"}
-              </span>
-              {media.releaseYear && (
-                <span className="text-[10px] font-mono text-foreground-muted">{media.releaseYear}</span>
-              )}
-            </div>
-
-            <div className="my-auto flex flex-col items-center gap-2 max-w-[92%] z-10">
-              <div className="w-12 h-12 rounded-2xl bg-brand-600/25 text-brand-300 flex items-center justify-center border border-brand-500/25">
-                {media.type === "tv" ? <Tv className="w-6 h-6" /> : <Film className="w-6 h-6" />}
-              </div>
-              <p className="text-sm font-bold text-foreground line-clamp-3 leading-snug tracking-tight">
-                {media.title}
-              </p>
-              {media.genres?.[0] && (
-                <span className="text-[10px] text-foreground-muted uppercase tracking-wider">
-                  {media.genres.slice(0, 2).join(" • ")}
-                </span>
-              )}
-            </div>
-
-            <div className="w-full text-center z-10 pb-1">
-              <span className="text-[9px] text-brand-400/70 font-mono tracking-widest uppercase">
-                Vybe Stream
-              </span>
-            </div>
-          </div>
-        )}
+        <SmartImage
+          posterUrl={media.posterUrl}
+          backdropUrl={media.backdropUrl}
+          alt={media.title}
+          priority={priority}
+          className="w-full h-full object-cover md:group-hover:scale-105 md:transition-transform md:duration-300"
+          fallback={fallbackPosterCard}
+        />
 
         {/* Gradient Overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/15 to-transparent opacity-60 md:group-hover:opacity-80 transition-opacity duration-200 pointer-events-none" />
@@ -213,14 +170,14 @@ function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardPr
           </div>
         </div>
 
-        {/* Hover Center Play Button (Desktop hover only, zero backdrop-blur) */}
+        {/* Hover Center Play Button (Desktop hover only) */}
         <div className="hidden md:flex absolute inset-0 items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10 pointer-events-none">
           <div className="w-12 h-12 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-lg">
             <Play className="w-5 h-5 fill-current ml-0.5" />
           </div>
         </div>
 
-        {/* Bottom Hover Actions (Lightweight dark fill, zero backdrop-blur overhead) */}
+        {/* Bottom Hover Actions */}
         <div className="hidden md:flex absolute bottom-2.5 right-2.5 items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
           <button
             onClick={toggleLike}

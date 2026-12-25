@@ -4,6 +4,7 @@ import React, { useRef, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Play, Film, X, Star } from "lucide-react";
 import { MediaItem } from "@/lib/types";
+import { SmartImage } from "@/components/ui/SmartImage";
 import { cn } from "@/lib/utils";
 
 interface TopTenShowcaseProps {
@@ -167,16 +168,15 @@ export function TopTenShowcase({
                   </div>
 
                   {/* Backdrop Image */}
-                  {backdropSrc ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={backdropSrc}
-                      alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-brand-950 via-surface to-black" />
-                  )}
+                  <SmartImage
+                    posterUrl={item.posterUrl}
+                    backdropUrl={item.backdropUrl}
+                    preferBackdrop={true}
+                    alt={item.title}
+                    priority={true}
+                    className="w-full h-full object-cover md:group-hover:scale-105 md:transition-transform md:duration-500 ease-out"
+                    fallback={<div className="w-full h-full bg-gradient-to-br from-brand-950 via-surface to-black" />}
+                  />
 
                   {/* Dark Vignette & Gradient Overlays */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent pointer-events-none" />
@@ -283,18 +283,14 @@ export function TopTenShowcase({
                   </div>
 
                   {/* Poster Image */}
-                  {posterSrc ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={posterSrc}
-                      alt={item.title}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover md:group-hover:scale-105 md:transition-transform md:duration-300"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-surface to-surface-hover" />
-                  )}
+                  <SmartImage
+                    posterUrl={item.posterUrl}
+                    backdropUrl={item.backdropUrl}
+                    alt={item.title}
+                    priority={index < 5}
+                    className="w-full h-full object-cover md:group-hover:scale-105 md:transition-transform md:duration-300"
+                    fallback={<div className="w-full h-full bg-gradient-to-br from-surface to-surface-hover" />}
+                  />
 
                   {/* Hover Overlay with Quick Expand / Info */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">

@@ -34,6 +34,7 @@ import { MediaItem, SupportedLanguage } from "@/lib/types";
 import { ALL_GENRES } from "@/lib/genres";
 import { isSoundEnabled, setSoundEnabled, playPop, playDice } from "@/lib/audio";
 import { SurpriseMeModal } from "@/components/media/SurpriseMeModal";
+import { SmartImage } from "@/components/ui/SmartImage";
 import { cn } from "@/lib/utils";
 
 interface NavbarProps {
@@ -355,14 +356,18 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
                     className="flex items-center gap-3 p-2 rounded-xl hover:bg-surface-hover transition-colors group"
                   >
                     <div className="w-9 h-12 rounded-lg bg-surface-hover shrink-0 overflow-hidden">
-                      {item.posterUrl ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img src={item.posterUrl} alt={item.title} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          {item.type === "tv" ? <Tv className="w-4 h-4 text-foreground-muted" /> : <Film className="w-4 h-4 text-foreground-muted" />}
-                        </div>
-                      )}
+                      <SmartImage
+                        posterUrl={item.posterUrl}
+                        backdropUrl={item.backdropUrl}
+                        alt={item.title}
+                        priority={true}
+                        className="w-full h-full object-cover"
+                        fallback={
+                          <div className="w-full h-full flex items-center justify-center">
+                            {item.type === "tv" ? <Tv className="w-4 h-4 text-foreground-muted" /> : <Film className="w-4 h-4 text-foreground-muted" />}
+                          </div>
+                        }
+                      />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
