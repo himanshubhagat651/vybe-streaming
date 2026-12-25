@@ -372,34 +372,37 @@ export function ScreenScapePlayer({
           </div>
 
           {/* Audio Language Option with One-Click Hindi Force */}
-          <div className="flex items-center gap-2">
-            <Globe className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="text-xs font-semibold text-foreground">Audio:</span>
-            <select
-              value={selectedLanguage}
-              onChange={(e) => handleLanguageChange(e.target.value)}
-              aria-label="Select Preferred Audio Language"
-              className="h-8 px-2.5 rounded-lg text-xs bg-surface-hover border border-surface-border text-foreground focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium"
-            >
-              {SUPPORTED_LANGUAGES.map((lang) => (
-                <option key={lang.code} value={lang.code}>
-                  {lang.label}
-                </option>
-              ))}
-            </select>
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="flex items-center gap-2 min-w-0">
+              <Globe className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+              <span className="text-xs font-semibold text-foreground shrink-0">Audio:</span>
+              <select
+                value={selectedLanguage}
+                onChange={(e) => handleLanguageChange(e.target.value)}
+                aria-label="Select Preferred Audio Language"
+                className="h-8 px-2.5 rounded-lg text-xs bg-surface-hover border border-surface-border text-foreground focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium max-w-[170px] sm:max-w-none truncate"
+              >
+                {SUPPORTED_LANGUAGES.map((lang) => (
+                  <option key={lang.code} value={lang.code}>
+                    {lang.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
             {/* One-Click Hindi Force Toggle Button */}
             <button
+              type="button"
               onClick={() => handleLanguageChange(selectedLanguage === "hindi" ? "eng" : "hindi")}
               title="Force Hindi Audio: Automatically picks Hindi audio tracks (HLS/DASH) and Hindi servers"
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all ${
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border whitespace-nowrap shrink-0 transition-colors ${
                 selectedLanguage === "hindi"
                   ? "bg-gradient-to-r from-amber-500/15 via-orange-500/15 to-emerald-500/15 text-amber-300 border-amber-500/40 shadow-sm"
                   : "bg-surface-hover text-foreground-muted border-surface-border hover:text-foreground"
               }`}
             >
               <span className="text-xs">🇮🇳</span>
-              <span>{selectedLanguage === "hindi" ? "Hindi Forced (Active)" : "Force Hindi"}</span>
+              <span>{selectedLanguage === "hindi" ? "Hindi Active" : "Force Hindi"}</span>
             </button>
           </div>
         </div>
