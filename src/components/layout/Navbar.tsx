@@ -265,91 +265,79 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
             <Menu className="w-5 h-5" />
           </button>
 
-          <Link href="/" className="flex items-center gap-2.5 group mr-1">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-brand-500/25 group-hover:scale-105 transition-transform">
-              <PlayCircle className="w-5 h-5" />
+          <Link href="/" className="flex items-center gap-2 group mr-2">
+            <div className="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white font-display font-extrabold text-sm tracking-tight">
+              V
             </div>
-            <div className="flex flex-col">
-              <span className="text-xl font-black tracking-tight bg-gradient-to-r from-foreground via-foreground to-brand-400 bg-clip-text text-transparent leading-none font-sans">
-                VYBE
-              </span>
-              <span className="text-[10px] tracking-widest text-brand-400 font-semibold uppercase leading-none mt-0.5">
-                STREAM
-              </span>
-            </div>
+            <span className="text-lg font-display font-extrabold tracking-tight text-foreground leading-none">
+              VYBE
+            </span>
           </Link>
 
-          {/* Upper Tab Navigation (Visible xl+ so Search bar never gets crushed on laptops) */}
+          {/* Upper Tab Navigation */}
           <nav className="hidden xl:flex items-center gap-1 whitespace-nowrap">
             <Link
               href="/browse?type=movie"
-              className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors"
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors"
             >
               Movies
             </Link>
             <Link
               href="/browse?type=tv"
-              className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors"
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors"
             >
-              TV Series
+              Series
             </Link>
             <Link
               href="/anime"
-              className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors"
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors"
             >
               Anime
             </Link>
-
-            {/* 🇮🇳 Indian Cinema Upper Tab */}
             <Link
               href="/browse?region=IN"
-              className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-amber-400/90 hover:text-amber-300 hover:bg-amber-500/10 transition-colors flex items-center gap-1 border border-amber-500/20"
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors"
             >
-              <span>🇮🇳 Indian</span>
+              Indian
             </Link>
 
-            {/* GENRES Upper Tab with Interactive Popover */}
+            {/* Genres Popover */}
             <div className="relative" ref={genreDropdownRef}>
               <button
                 type="button"
                 onClick={() => setIsGenreOpen(!isGenreOpen)}
                 className={cn(
-                  "flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all",
+                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors",
                   isGenreOpen
-                    ? "bg-brand-600/20 text-brand-400 border border-brand-500/40 shadow-sm"
+                    ? "bg-surface-hover text-foreground"
                     : "text-foreground-muted hover:text-foreground hover:bg-surface-hover"
                 )}
               >
-                <Sparkles className="w-3.5 h-3.5 text-brand-400" />
                 <span>Genres</span>
                 <ChevronDown
                   className={cn(
-                    "w-3.5 h-3.5 transition-transform duration-200",
-                    isGenreOpen && "rotate-180 text-brand-400"
+                    "w-3.5 h-3.5 transition-transform duration-150",
+                    isGenreOpen && "rotate-180"
                   )}
                 />
               </button>
 
-              {/* Genres Popover Menu */}
               {isGenreOpen && (
-                <div className="absolute top-11 left-0 w-80 sm:w-96 p-3.5 rounded-3xl glass-panel shadow-2xl border border-surface-border bg-surface z-50 animate-fadeIn space-y-2">
-                  <div className="flex items-center justify-between px-2 pb-2 border-b border-surface-border/60">
-                    <div className="flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-brand-400" />
-                      <span className="text-xs font-bold text-foreground font-mono uppercase tracking-wider">
-                        Browse By Genre
-                      </span>
-                    </div>
+                <div className="absolute top-11 left-0 w-72 sm:w-80 p-3 rounded-xl shadow-2xl border border-surface-border bg-surface z-50 space-y-2">
+                  <div className="flex items-center justify-between px-2 pb-2 border-b border-surface-border">
+                    <span className="text-xs font-semibold text-foreground">
+                      Browse by Genre
+                    </span>
                     <Link
                       href="/browse"
                       onClick={() => setIsGenreOpen(false)}
-                      className="text-[11px] font-semibold text-brand-400 hover:text-brand-300"
+                      className="text-xs font-medium text-foreground-muted hover:text-foreground"
                     >
-                      View All &rarr;
+                      View all
                     </Link>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1.5 max-h-80 overflow-y-auto no-scrollbar pt-1">
+                  <div className="grid grid-cols-2 gap-1 max-h-80 overflow-y-auto no-scrollbar">
                     {ALL_GENRES.map((genre) => (
                       <Link
                         key={genre.id}
@@ -359,19 +347,9 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
                             : `/browse?genre=${genre.slug}`
                         }
                         onClick={() => setIsGenreOpen(false)}
-                        className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-surface-hover transition-colors group"
+                        className="px-2.5 py-2 rounded-lg text-xs font-medium text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors truncate"
                       >
-                        <span className="text-lg shrink-0 group-hover:scale-110 transition-transform">
-                          {genre.icon}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-bold text-foreground group-hover:text-brand-400 truncate">
-                            {genre.name}
-                          </p>
-                          <p className="text-[10px] text-foreground-muted truncate">
-                            {genre.description}
-                          </p>
-                        </div>
+                        {genre.name}
                       </Link>
                     ))}
                   </div>
@@ -392,11 +370,11 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
               onFocus={() => {
                 if (searchQuery.trim().length >= 2) setShowDropdown(true);
               }}
-              placeholder="Search movies, series..."
-              className="w-full h-10 pl-10 pr-24 2xl:pr-32 rounded-full bg-surface border border-surface-border text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition-all shadow-inner"
+              placeholder="Search titles..."
+              className="w-full h-9 pl-9 pr-24 2xl:pr-32 rounded-lg bg-surface border border-surface-border text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-foreground-muted/50 transition-colors"
             />
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted pointer-events-none" />
-            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted pointer-events-none" />
+            <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
               {searchQuery.length > 0 && (
                 <button
                   type="button"
@@ -407,7 +385,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
                     searchInputRef.current?.focus();
                   }}
                   aria-label="Clear search"
-                  className="p-1 rounded-full text-foreground-muted hover:text-foreground hover:bg-surface-hover"
+                  className="p-1 rounded text-foreground-muted hover:text-foreground hover:bg-surface-hover"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -418,7 +396,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
               <button
                 type="submit"
                 aria-label="Submit search"
-                className="h-7 px-3 text-xs font-semibold rounded-full bg-brand-600 text-white hover:bg-brand-700 transition-colors"
+                className="h-6 px-2.5 text-xs font-semibold rounded-md bg-surface-hover hover:bg-white/15 text-foreground transition-colors"
               >
                 Search
               </button>
@@ -517,13 +495,13 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
             {isSearchOpenMobile ? <X className="w-5 h-5" /> : <Search className="w-5 h-5" />}
           </button>
 
-          {/* IMDb Surprise Me Button (Responsive: Icon on mobile, Pill on tablet/desktop) */}
+          {/* IMDb Surprise Me Button */}
           <button
             type="button"
             onClick={openContextualSurprise}
             title="Surprise Me (IMDb Top Recommendations)"
             aria-label="Surprise Me"
-            className="flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-xl sm:rounded-full bg-brand-600/15 hover:bg-brand-600/25 text-brand-300 border border-brand-500/30 text-xs font-semibold transition-colors"
+            className="flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-lg bg-surface hover:bg-surface-hover text-foreground border border-surface-border text-xs font-medium transition-colors"
           >
             <Dices className="w-4 h-4 text-amber-400 shrink-0" />
             <span className="hidden lg:inline">Surprise Me</span>

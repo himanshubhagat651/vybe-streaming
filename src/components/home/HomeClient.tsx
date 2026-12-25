@@ -291,28 +291,25 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
         </div>
       )}
 
-      {/* Upper Genre Tab Bar with "+ More Genres" Modal */}
+      {/* Genre Filter Strip */}
       <div className="space-y-3 pt-1 select-none">
-        <div className="flex items-center justify-between px-1">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-brand-400" />
-            <span className="text-xs sm:text-sm font-bold text-foreground tracking-wide uppercase font-mono">
-              Explore By Genre
-            </span>
-          </div>
+        <div className="flex items-center justify-between px-0.5">
+          <h2 className="text-lg md:text-xl font-bold tracking-tight text-foreground">
+            Genres
+          </h2>
 
           <button
             type="button"
             onClick={() => setIsGenreModalOpen(true)}
-            className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-semibold bg-surface-hover hover:bg-surface-border text-brand-400 hover:text-brand-300 border border-surface-border transition-colors active:scale-95 shadow-sm"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-surface hover:bg-surface-hover text-foreground-muted hover:text-foreground border border-surface-border transition-colors"
           >
-            <span>All Genres</span>
+            <span>All genres</span>
             <ChevronDown className="w-3.5 h-3.5" />
           </button>
         </div>
 
         {/* Horizontal Scrollable Genre Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none no-scrollbar">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none no-scrollbar">
           {ALL_GENRES.slice(0, 11).map((genre) => {
             const isActive = activeGenre.toLowerCase() === genre.slug.toLowerCase();
             return (
@@ -320,14 +317,13 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
                 key={genre.id}
                 type="button"
                 onClick={() => setActiveGenre(genre.slug)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-semibold tracking-wide whitespace-nowrap transition-colors select-none active:scale-95 border ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors select-none border ${
                   isActive
-                    ? "bg-gradient-to-r from-brand-600 to-indigo-600 text-white border-brand-500/50 shadow-md font-bold"
+                    ? "bg-foreground text-background border-foreground font-semibold"
                     : "bg-surface hover:bg-surface-hover text-foreground-muted hover:text-foreground border-surface-border"
                 }`}
               >
-                <span>{genre.icon}</span>
-                <span>{genre.name}</span>
+                {genre.name}
               </button>
             );
           })}
@@ -336,30 +332,26 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
 
       {/* Active Genre Filter Showcase */}
       {activeGenre !== "all" && (
-        <div className="p-4 sm:p-5 rounded-3xl bg-brand-600/10 border border-brand-500/20 space-y-2">
+        <div className="p-4 sm:p-5 rounded-xl bg-surface border border-surface-border space-y-2">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-lg sm:text-xl font-black text-foreground flex items-center gap-2">
-                <span>{getGenreBySlug(activeGenre)?.icon || "🎬"}</span>
-                <span>{getGenreBySlug(activeGenre)?.name || activeGenre} Spotlight</span>
+              <h3 className="text-lg sm:text-xl font-bold text-foreground">
+                {getGenreBySlug(activeGenre)?.name || activeGenre}
               </h3>
-              <p className="text-xs text-foreground-muted mt-0.5">
-                {getGenreBySlug(activeGenre)?.description || `Featured ${activeGenre} titles from our catalog`}
-              </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setActiveGenre("all")}
-                className="text-xs font-semibold text-foreground-muted hover:text-foreground px-2.5 py-1 rounded-lg hover:bg-surface border border-transparent hover:border-surface-border transition-colors"
+                className="text-xs font-medium text-foreground-muted hover:text-foreground transition-colors"
               >
-                Clear Filter
+                Clear
               </button>
               <Link
                 href={`/browse?genre=${activeGenre}`}
-                className="text-xs font-bold text-brand-400 hover:text-brand-300 flex items-center gap-1"
+                className="text-xs font-semibold text-foreground hover:underline"
               >
-                <span>Explore full catalog &rarr;</span>
+                See all
               </Link>
             </div>
           </div>
@@ -394,57 +386,53 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
       {trendingAll.length > 0 && (
         <TopTenShowcase
           items={trendingAll}
-          title="TOP 10 on VYBE"
+          title="Top 10 Today"
           onOpenInfo={(item) => setSelectedMedia(item)}
         />
       )}
 
-      {/* Regional Cinema & Shows Spotlight Tab Section */}
-      <div className="space-y-4 pt-1">
-        <div className="rounded-3xl bg-surface/65 border border-surface-border/60 p-4 sm:p-5 space-y-4 shadow-sm">
-          <RegionTabBar
-            selectedRegion={selectedRegion}
-            onSelectRegion={handleSelectRegion}
-            selectedSubLang={selectedSubLang}
-            onSelectSubLang={setSelectedSubLang}
-            title="Regional Spotlight"
-          />
+      {/* Regional Cinema Section (Clean editorial divider, no heavy outer bubble) */}
+      <div className="space-y-4 pt-4 border-t border-surface-border/70">
+        <RegionTabBar
+          selectedRegion={selectedRegion}
+          onSelectRegion={handleSelectRegion}
+          selectedSubLang={selectedSubLang}
+          onSelectSubLang={setSelectedSubLang}
+          title="Browse by Region"
+        />
 
-          <div className="pt-1">
-            {isRegionLoading ? (
-              <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-none">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="flex-none w-[145px] xs:w-[160px] sm:w-[185px] md:w-[200px] aspect-poster rounded-2xl bg-surface-hover shimmer"
-                  />
-                ))}
-              </div>
-            ) : regionalItems.length > 0 ? (
-              <MediaRow
-                title={`${getRegionByCode(selectedRegion)?.flag || "🌍"} ${
-                  getRegionByCode(selectedRegion)?.name || "Regional"
-                } Cinema & Shows`}
-                subtitle={`Trending releases, blockbuster hits, and local productions from ${
-                  getRegionByCode(selectedRegion)?.name || "this region"
-                }`}
-                items={regionalItems}
-                viewAllHref={`/browse?region=${selectedRegion}`}
-                onOpenInfo={(item) => setSelectedMedia(item)}
-              />
-            ) : (
-              <div className="py-8 text-center text-xs text-foreground-muted">
-                No regional titles currently available for {getRegionByCode(selectedRegion)?.name}.
-              </div>
-            )}
-          </div>
+        <div className="pt-1">
+          {isRegionLoading ? (
+            <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-none">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="flex-none w-[145px] xs:w-[160px] sm:w-[185px] md:w-[200px] aspect-poster rounded-lg bg-surface-hover shimmer"
+                />
+              ))}
+            </div>
+          ) : regionalItems.length > 0 ? (
+            <MediaRow
+              title={
+                selectedRegion.toLowerCase() === "all"
+                  ? "Global Releases"
+                  : `${getRegionByCode(selectedRegion)?.name || "Regional"} Picks`
+              }
+              items={regionalItems}
+              viewAllHref={`/browse?region=${selectedRegion}`}
+              onOpenInfo={(item) => setSelectedMedia(item)}
+            />
+          ) : (
+            <div className="py-8 text-center text-xs text-foreground-muted">
+              No titles found for {getRegionByCode(selectedRegion)?.name}.
+            </div>
+          )}
         </div>
       </div>
 
       {/* Trending Today Row */}
       <MediaRow
-        title="Trending Today"
-        subtitle="Most popular entertainment across movies and series right now"
+        title="Trending Now"
         items={trendingAll}
         viewAllHref="/browse?sort=trending"
         onOpenInfo={(item) => setSelectedMedia(item)}
@@ -452,8 +440,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
 
       {/* Trending TV Series Row */}
       <MediaRow
-        title="Trending TV Series"
-        subtitle="Global sensation television series trending this week"
+        title="Trending Series"
         items={trendingSeries}
         viewAllHref="/browse?type=tv&sort=trending"
         onOpenInfo={(item) => setSelectedMedia(item)}
@@ -462,8 +449,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
       {/* Top Anime & Animation Section */}
       {animeList.length > 0 && (
         <MediaRow
-          title="Top Anime & Animation Hits"
-          subtitle="Acclaimed Japanese anime series, cyberpunk sagas, and epic adventures"
+          title="Anime"
           items={animeList}
           viewAllHref="/anime"
           onOpenInfo={(item) => setSelectedMedia(item)}
@@ -472,8 +458,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
 
       {/* Dedicated Indian Cinema Row */}
       <MediaRow
-        title="🇮🇳 Desi Hits & Pan-Indian Cinema"
-        subtitle="Blockbusters across Bollywood, Tollywood, Kollywood, Mollywood, Sandalwood & regional industries"
+        title="Indian Cinema"
         items={indianCinemaList}
         viewAllHref="/browse?region=IN&type=movie"
         onOpenInfo={(item) => setSelectedMedia(item)}
@@ -495,8 +480,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
         if (southMovies.length === 0) return null;
         return (
           <MediaRow
-            title="🔥 South Indian Blockbusters"
-            subtitle="High-octane mass cinema & acclaimed gems from Tollywood, Kollywood, Mollywood & Sandalwood"
+            title="South Indian Hits"
             items={southMovies}
             viewAllHref="/browse?region=IN&subLang=te"
             onOpenInfo={(item) => setSelectedMedia(item)}
@@ -506,8 +490,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
 
       {/* Dedicated Indian Web Series & OTT Hits */}
       <MediaRow
-        title="🇮🇳 Top Indian Web Series & OTT Hits"
-        subtitle="Binge-worthy Indian crime thrillers, drama, and comedy series (Mirzapur, Sacred Games, The Family Man, Panchayat)"
+        title="Indian Series"
         items={indianSeriesList}
         viewAllHref="/browse?region=IN&type=tv"
         onOpenInfo={(item) => setSelectedMedia(item)}
@@ -515,8 +498,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
 
       {/* Popular Movies Row */}
       <MediaRow
-        title="Blockbuster Movies"
-        subtitle="Top rated feature films and cinema hits"
+        title="Popular Movies"
         items={trendingMovies}
         viewAllHref="/browse?type=movie"
         onOpenInfo={(item) => setSelectedMedia(item)}
@@ -524,8 +506,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
 
       {/* Popular TV Series Row */}
       <MediaRow
-        title="Top Binge-Worthy TV Series"
-        subtitle="Television series celebrated by audiences worldwide"
+        title="Acclaimed Series"
         items={popularSeries}
         viewAllHref="/browse?type=tv&sort=popular"
         onOpenInfo={(item) => setSelectedMedia(item)}

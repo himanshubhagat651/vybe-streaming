@@ -74,15 +74,10 @@ export function TopTenShowcase({
   return (
     <section className={cn("space-y-4 relative select-none perf-row", className)}>
       {/* Header */}
-      <div className="flex items-center justify-between px-1">
-        <div className="flex items-center gap-3">
-          <h2 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-foreground flex items-center gap-2">
-            <span>{title}</span>
-          </h2>
-          <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-red-600/15 text-red-500 border border-red-500/30">
-            Daily Leaderboard
-          </span>
-        </div>
+      <div className="flex items-center justify-between px-0.5">
+        <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
+          {title}
+        </h2>
 
         {/* Scroll paddles (desktop & tablet) */}
         <div className="hidden md:flex items-center gap-1.5">
@@ -157,15 +152,10 @@ export function TopTenShowcase({
                 className="flex-none w-[85vw] max-w-[320px] xs:max-w-[420px] sm:max-w-none sm:w-[500px] md:w-[580px] lg:w-[620px] space-y-2 group"
               >
                 {/* Visual Frame */}
-                <div className="relative aspect-[16/10] sm:aspect-[16/9.5] w-full rounded-2xl sm:rounded-3xl overflow-hidden bg-surface border border-white/10 shadow-2xl transition-all">
-                  {/* TOP Rank Badge */}
-                  <div className="absolute top-0 left-0 z-20 flex flex-col items-center justify-center bg-[#e50914] text-white px-2.5 py-1.5 rounded-tl-2xl rounded-br-2xl shadow-lg min-w-[38px] select-none">
-                    <span className="text-[9px] font-black tracking-widest uppercase leading-none opacity-90">
-                      TOP
-                    </span>
-                    <span className="text-base sm:text-lg font-black leading-tight">
-                      {rank}
-                    </span>
+                <div className="relative aspect-[16/10] sm:aspect-[16/9.5] w-full rounded-xl sm:rounded-2xl overflow-hidden bg-surface border border-white/10 shadow-xl">
+                  {/* Rank Badge */}
+                  <div className="absolute top-3 left-3 z-20 flex items-center justify-center bg-black/80 text-white px-2.5 py-1 rounded-md border border-white/15 text-xs font-bold tabular-nums select-none">
+                    #{rank}
                   </div>
 
                   {/* Backdrop Image */}
@@ -244,9 +234,9 @@ export function TopTenShowcase({
                   </div>
                 </div>
 
-                {/* Subtitle Under Spotlight Card (Title in Red + Meta) */}
-                <div className="px-1">
-                  <h4 className="font-bold text-sm sm:text-base text-red-500 hover:text-red-400 truncate transition-colors">
+                {/* Subtitle Under Spotlight Card */}
+                <div className="px-0.5">
+                  <h4 className="font-semibold text-sm sm:text-base text-foreground hover:text-white truncate transition-colors">
                     <Link href={watchUrl}>{item.title}</Link>
                   </h4>
                   <div className="flex items-center gap-1.5 text-xs text-foreground-muted mt-0.5">
@@ -272,15 +262,10 @@ export function TopTenShowcase({
                 title={`Click to spotlight #${rank} ${item.title}`}
               >
                 {/* Portrait Poster Frame */}
-                <div className="relative aspect-[2/3] w-full rounded-2xl overflow-hidden bg-surface border border-surface-border/60 hover:border-red-500/60 shadow-lg transition-all duration-300 group-hover:scale-[1.03] group-hover:shadow-red-500/10">
-                  {/* TOP Rank Badge */}
-                  <div className="absolute top-0 left-0 z-20 flex flex-col items-center justify-center bg-[#e50914] text-white px-2 py-1 rounded-tl-2xl rounded-br-xl shadow-md min-w-[34px] select-none">
-                    <span className="text-[8px] font-black tracking-widest uppercase leading-none opacity-90">
-                      TOP
-                    </span>
-                    <span className="text-sm sm:text-base font-black leading-tight">
-                      {rank}
-                    </span>
+                <div className="relative aspect-[2/3] w-full rounded-lg overflow-hidden bg-surface border border-surface-border hover:border-white/25 transition-colors">
+                  {/* Rank Badge */}
+                  <div className="absolute top-2 left-2 z-20 bg-black/80 text-white px-2 py-0.5 rounded border border-white/15 text-[11px] font-bold tabular-nums select-none">
+                    #{rank}
                   </div>
 
                   {/* Poster Image */}

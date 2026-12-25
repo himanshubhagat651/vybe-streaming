@@ -79,19 +79,19 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                     if (window.innerWidth < 768) onClose();
                   }}
                   className={cn(
-                    "flex items-center rounded-xl text-sm font-medium transition-all group",
+                    "flex items-center rounded-lg text-sm font-medium transition-colors group",
                     isOpen
-                      ? "gap-3.5 px-3 py-2.5"
-                      : "md:justify-center md:px-1 md:py-3 md:flex-col md:gap-1.5",
+                      ? "gap-3.5 px-3 py-2"
+                      : "md:justify-center md:px-1 md:py-2.5 md:flex-col md:gap-1",
                     isActive
-                      ? "bg-brand-600/15 text-brand-400 font-semibold"
-                      : "text-foreground-muted hover:text-foreground hover:bg-surface-hover"
+                      ? "bg-surface-hover text-foreground font-semibold"
+                      : "text-foreground-muted hover:text-foreground hover:bg-surface-hover/60"
                   )}
                   title={!isOpen ? item.name : undefined}
                 >
                   <Icon
                     className={cn(
-                      "w-5 h-5 shrink-0 transition-transform group-hover:scale-110",
+                      "w-4 h-4 shrink-0 transition-colors",
                       isActive ? "text-brand-500" : "text-foreground-muted"
                     )}
                   />
@@ -129,13 +129,13 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                     if (window.innerWidth < 768) onClose();
                   }}
                   className={cn(
-                    "flex items-center rounded-xl text-sm font-medium transition-all group relative",
+                    "flex items-center rounded-lg text-sm font-medium transition-colors group relative",
                     isOpen
-                      ? "justify-between px-3 py-2.5"
-                      : "md:justify-center md:px-1 md:py-3 md:flex-col md:gap-1.5",
+                      ? "justify-between px-3 py-2"
+                      : "md:justify-center md:px-1 md:py-2.5 md:flex-col md:gap-1",
                     isActive
-                      ? "bg-brand-600/15 text-brand-400 font-semibold"
-                      : "text-foreground-muted hover:text-foreground hover:bg-surface-hover"
+                      ? "bg-surface-hover text-foreground font-semibold"
+                      : "text-foreground-muted hover:text-foreground hover:bg-surface-hover/60"
                   )}
                   title={!isOpen ? item.name : undefined}
                 >
@@ -193,7 +193,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                       onClick={() => {
                         if (window.innerWidth < 768) onClose();
                       }}
-                      className="px-2.5 py-1 text-xs rounded-lg bg-surface border border-surface-border text-foreground-muted hover:text-brand-400 hover:border-brand-500/30 transition-colors"
+                      className="px-2.5 py-1 text-xs rounded-md bg-surface border border-surface-border text-foreground-muted hover:text-foreground hover:border-foreground-muted/30 transition-colors"
                     >
                       {genre.name}
                     </Link>

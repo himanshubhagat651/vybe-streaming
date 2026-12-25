@@ -1,10 +1,25 @@
 import type { Metadata } from "next";
+import { Plus_Jakarta_Sans, Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { UserDataProvider } from "@/context/UserDataContext";
 import { AppShell } from "@/components/layout/AppShell";
 import { AuthModal } from "@/components/auth/AuthModal";
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-display",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "VYBE — Premium Movies & TV Shows Streaming",
@@ -27,7 +42,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className="dark">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`dark ${plusJakarta.variable} ${bricolage.variable}`}
+    >
       <head>
         <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://image.tmdb.org" />
@@ -36,7 +55,7 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://vidlink.pro" />
         <link rel="dns-prefetch" href="https://www.youtube-nocookie.com" />
       </head>
-      <body className="min-h-screen flex flex-col bg-background text-foreground antialiased selection:bg-brand-500/30 selection:text-brand-300">
+      <body className="min-h-screen flex flex-col bg-background text-foreground antialiased font-sans selection:bg-brand-600/30 selection:text-white">
         <ThemeProvider>
           <AuthProvider>
             <UserDataProvider>

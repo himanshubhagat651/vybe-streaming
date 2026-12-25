@@ -2,10 +2,9 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { Play, Info, Star, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
+import { Play, Info, Star, ChevronLeft, ChevronRight } from "lucide-react";
 import { MediaItem } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
 import { TrailerBackgroundPlayer } from "./TrailerBackgroundPlayer";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { cn } from "@/lib/utils";
@@ -71,7 +70,7 @@ export function HeroBanner({ media, items, onOpenInfo, externalPause = false }: 
   return (
     <div
       ref={bannerRef}
-      className="relative w-full flex flex-col sm:block sm:h-[500px] md:h-[560px] lg:h-[620px] 2xl:h-[700px] 3xl:h-[800px] rounded-2xl sm:rounded-3xl overflow-hidden mb-6 sm:mb-8 md:mb-12 border border-surface-border shadow-xl select-none bg-surface-card group"
+      className="relative w-full flex flex-col sm:block sm:h-[480px] md:h-[540px] lg:h-[600px] 2xl:h-[680px] rounded-xl sm:rounded-2xl overflow-hidden mb-6 sm:mb-8 md:mb-10 border border-surface-border shadow-xl select-none bg-surface group"
     >
       {/* Live Trailer Video Stream - PINNED TO TOP on mobile (Full 16:9), Absolute cover on Desktop */}
       <div className="relative w-full aspect-video sm:aspect-auto sm:absolute sm:inset-0 sm:w-full sm:h-full overflow-hidden bg-black shrink-0">
@@ -87,73 +86,44 @@ export function HeroBanner({ media, items, onOpenInfo, externalPause = false }: 
         <div className="sm:hidden absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-surface-card to-transparent pointer-events-none" />
       </div>
 
-      {/* Hero Content Overlay (Fluid padding & typography for mobile to TV) */}
-      <div className="relative sm:absolute sm:inset-0 flex flex-col justify-end p-4 xs:p-5 sm:p-8 md:p-12 2xl:p-16 max-w-full sm:max-w-2xl md:max-w-3xl 2xl:max-w-5xl space-y-2.5 sm:space-y-3.5 z-10 pointer-events-auto sm:pointer-events-none bg-surface-card sm:bg-transparent">
-        {/* Spotlight Pill & Badges */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pointer-events-auto">
-          <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider bg-brand-500 text-white shadow-md shadow-brand-500/30">
-            <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-            Spotlight Premiere
-          </span>
+      {/* Hero Content Overlay */}
+      <div className="relative sm:absolute sm:inset-0 flex flex-col justify-end p-4 xs:p-5 sm:p-8 md:p-12 2xl:p-16 max-w-full sm:max-w-2xl md:max-w-3xl 2xl:max-w-4xl space-y-2.5 sm:space-y-3 z-10 pointer-events-auto sm:pointer-events-none bg-surface sm:bg-transparent">
+        {/* Quiet Film Metadata Line */}
+        <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-medium text-zinc-300 pointer-events-auto">
+          {activeMedia.releaseYear && <span>{activeMedia.releaseYear}</span>}
           {activeMedia.rating > 0 && (
-            <Badge variant="rating" className="text-[10px] sm:text-xs py-0.5">
-              <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-amber-400 text-amber-400" />
-              {activeMedia.rating.toFixed(1)} Rating
-            </Badge>
+            <span className="inline-flex items-center gap-1 text-amber-400 font-semibold">
+              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+              {activeMedia.rating.toFixed(1)}
+            </span>
           )}
-          <Badge variant="quality" className="text-[9px] sm:text-[10px] py-0.5 hidden xs:inline-flex">
-            {activeMedia.quality || "4K Ultra HD"}
-          </Badge>
-          {activeMedia.releaseYear && (
-            <Badge variant="outline" className="text-[10px] sm:text-xs hidden sm:inline-flex">
-              {activeMedia.releaseYear}
-            </Badge>
+          {activeMedia.genres && activeMedia.genres.length > 0 && (
+            <span className="text-zinc-400">
+              {activeMedia.genres.slice(0, 3).join(", ")}
+            </span>
           )}
         </div>
 
-        {/* Title */}
-        <h1 className="text-2xl xs:text-3xl sm:text-4xl md:text-5xl lg:text-6xl 2xl:text-7xl font-black tracking-tight text-white drop-shadow-md leading-tight line-clamp-2">
+        {/* Display Title */}
+        <h1 className="font-display text-2xl xs:text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.04] line-clamp-2">
           {activeMedia.title}
         </h1>
 
-        {/* Tagline */}
-        {activeMedia.tagline && (
-          <p className="text-xs sm:text-sm md:text-base font-medium text-brand-300 italic line-clamp-1 hidden xs:block">
-            &ldquo;{activeMedia.tagline}&rdquo;
-          </p>
-        )}
-
         {/* Overview Description */}
         {activeMedia.overview && (
-          <p className="text-xs sm:text-sm md:text-base 2xl:text-lg text-gray-200 line-clamp-2 sm:line-clamp-3 2xl:line-clamp-4 leading-relaxed max-w-2xl 2xl:max-w-4xl drop-shadow">
+          <p className="text-xs sm:text-sm md:text-base text-zinc-300 line-clamp-2 sm:line-clamp-3 leading-relaxed max-w-xl">
             {activeMedia.overview}
           </p>
         )}
 
-        {/* Genres Pill List */}
-        {activeMedia.genres && activeMedia.genres.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-0.5 text-xs text-gray-300">
-            <span className="font-semibold text-white text-[10px] sm:text-xs hidden sm:inline">Genres:</span>
-            {activeMedia.genres.slice(0, 3).map((g) => (
-              <span
-                key={g}
-                className="px-2 sm:px-2.5 py-0.5 rounded-full bg-white/10 backdrop-blur-md border border-white/10 font-medium text-[10px] sm:text-xs"
-              >
-                {g}
-              </span>
-            ))}
-          </div>
-        )}
-
         {/* CTA Action Row & Mobile Slide Indicators */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-2 sm:pt-3 pointer-events-auto w-full">
+        <div className="flex flex-wrap items-center gap-2.5 pt-2 pointer-events-auto w-full">
           <Link href={watchUrl} className="flex-1 min-w-[115px] sm:flex-none">
             <Button
               size="md"
-              variant="primary"
-              className="w-full sm:w-auto h-10 sm:h-12 px-3 sm:px-6 2xl:h-14 2xl:px-8 shadow-xl shadow-brand-600/35 transition-transform text-xs sm:text-sm 2xl:text-base font-bold justify-center whitespace-nowrap"
+              className="w-full sm:w-auto h-10 sm:h-11 px-4 sm:px-6 bg-zinc-100 hover:bg-white text-zinc-950 font-bold justify-center whitespace-nowrap rounded-lg shadow-md"
             >
-              <Play className="w-3.5 h-3.5 sm:w-5 sm:h-5 fill-current mr-1.5 shrink-0" />
+              <Play className="w-4 h-4 fill-current mr-1.5 shrink-0" />
               <span>Watch Now</span>
             </Button>
           </Link>
@@ -163,9 +133,9 @@ export function HeroBanner({ media, items, onOpenInfo, externalPause = false }: 
               size="md"
               variant="glass"
               onClick={() => onOpenInfo(activeMedia)}
-              className="flex-1 min-w-[95px] sm:flex-none h-10 sm:h-12 px-3 sm:px-6 2xl:h-14 2xl:px-8 bg-white/15 hover:bg-white/25 text-white border border-white/20 transition-colors text-xs sm:text-sm 2xl:text-base font-semibold justify-center whitespace-nowrap"
+              className="flex-1 min-w-[95px] sm:flex-none h-10 sm:h-11 px-4 sm:px-5 bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs sm:text-sm font-semibold justify-center whitespace-nowrap rounded-lg"
             >
-              <Info className="w-3.5 h-3.5 sm:w-5 sm:h-5 mr-1.5 shrink-0" />
+              <Info className="w-4 h-4 mr-1.5 shrink-0" />
               <span>Details</span>
             </Button>
           )}

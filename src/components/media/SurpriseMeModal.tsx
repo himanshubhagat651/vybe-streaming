@@ -40,10 +40,10 @@ export interface SurpriseMeModalProps {
 }
 
 const SCOPE_OPTIONS: { id: SurpriseScope; label: string }[] = [
-  { id: "world", label: "🌍 Worldwide IMDb" },
-  { id: "india", label: "🇮🇳 Indian Cinema" },
-  { id: "asian", label: "🌏 Asian & Anime" },
-  { id: "hollywood", label: "🇺🇸 Hollywood" },
+  { id: "world", label: "Worldwide" },
+  { id: "india", label: "Indian" },
+  { id: "asian", label: "Asian & Anime" },
+  { id: "hollywood", label: "Hollywood" },
 ];
 
 const GENRE_OPTIONS = [
@@ -215,30 +215,26 @@ export function SurpriseMeModal({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-2xl bg-surface border border-surface-border rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+        className="relative w-full max-w-2xl bg-surface border border-surface-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Accent Strip */}
-        <div className="h-1 w-full bg-gradient-to-r from-brand-500 via-amber-400 to-indigo-500 shrink-0" />
-
         {/* Header */}
-        <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between border-b border-surface-border bg-surface-hover/40 shrink-0">
+        <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between border-b border-surface-border shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-brand-600 flex items-center justify-center text-white shadow-md">
-              <Dices className={`w-5 h-5 ${isLoading ? "animate-spin" : ""}`} />
+            <div className="w-8 h-8 rounded-lg bg-surface-hover border border-surface-border flex items-center justify-center text-amber-400">
+              <Dices className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
             </div>
             <div>
-              <h2 className="font-black text-foreground text-base sm:text-lg flex items-center gap-1.5">
-                <span>IMDb Surprise Recommender</span>
-                <Sparkles className="w-4 h-4 text-amber-400" />
+              <h2 className="font-bold text-foreground text-base sm:text-lg">
+                Recommended for Tonight
               </h2>
               <p className="text-[11px] text-foreground-muted">
                 {contextLabel && (
-                  <span className="text-brand-400 font-semibold mr-1.5">[{contextLabel}]</span>
+                  <span className="text-foreground font-semibold mr-1.5">{contextLabel} ·</span>
                 )}
                 {poolCount > 0
-                  ? `Curated from ${poolCount} top IMDb-rated matching picks`
-                  : "Recommending strictly based on your active tab"}
+                  ? `${poolCount} top IMDb picks`
+                  : "Matched to active tab"}
               </p>
             </div>
           </div>
@@ -428,7 +424,7 @@ export function SurpriseMeModal({
                   {/* Primary Action Row */}
                   <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
                     <Link href={`/watch/${activeItem.type}/${activeItem.tmdbId}`} onClick={onClose}>
-                      <Button size="md" variant="primary" className="shadow-lg shadow-brand-600/25">
+                      <Button size="md" className="bg-zinc-100 hover:bg-white text-zinc-950 font-bold">
                         <Play className="w-4 h-4 fill-current mr-1.5" />
                         <span>Watch Now</span>
                       </Button>

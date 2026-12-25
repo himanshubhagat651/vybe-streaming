@@ -82,52 +82,49 @@ function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardPr
   );
 
   return (
-    <div className="group relative flex flex-col rounded-2xl overflow-hidden bg-surface border border-surface-border transition-transform duration-200 ease-out md:hover:-translate-y-1.5 hover:border-brand-500/40 active:scale-[0.98] select-none card-contain shadow-sm">
-      {/* Poster Image Container (Instant display, zero opacity-0 hiding, automatic ISP proxy fallback) */}
-      <Link href={watchUrl} className="relative aspect-poster w-full overflow-hidden bg-surface-hover block">
+    <div className="group relative flex flex-col select-none card-contain">
+      {/* Poster Artwork */}
+      <Link
+        href={watchUrl}
+        className="relative aspect-poster w-full rounded-lg overflow-hidden bg-surface border border-surface-border group-hover:border-white/25 transition-colors block shadow-sm"
+      >
         <SmartImage
           posterUrl={media.posterUrl}
           backdropUrl={media.backdropUrl}
           alt={media.title}
           priority={priority}
-          className="w-full h-full object-cover md:group-hover:scale-105 md:transition-transform md:duration-300"
+          className="w-full h-full object-cover md:group-hover:scale-[1.03] md:transition-transform md:duration-300"
           fallback={fallbackPosterCard}
         />
 
-        {/* Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/15 to-transparent opacity-60 md:group-hover:opacity-80 transition-opacity duration-200 pointer-events-none" />
+        {/* Subtle Hover Dim */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 md:group-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
 
-        {/* Top Badges */}
-        <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between z-10 pointer-events-none">
-          {media.rating > 0 ? (
-            <Badge variant="rating">
-              <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-              {media.rating.toFixed(1)}
-            </Badge>
-          ) : (
-            <Badge variant="outline">NR</Badge>
-          )}
+        {/* Quiet IMDb Rating Only When Rated */}
+        {media.rating > 0 && (
+          <div className="absolute top-2 left-2 z-10 pointer-events-none flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/75 border border-white/10 text-[11px] font-semibold text-amber-400">
+            <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+            <span>{media.rating.toFixed(1)}</span>
+          </div>
+        )}
 
-          <Badge variant="quality">{media.quality || "4K"}</Badge>
-        </div>
-
-        {/* Hover Center Play Button (Desktop hover only) */}
-        <div className="hidden md:flex absolute inset-0 items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10 pointer-events-none">
-          <div className="w-12 h-12 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-lg">
-            <Play className="w-5 h-5 fill-current ml-0.5" />
+        {/* Hover Center Play */}
+        <div className="hidden md:flex absolute inset-0 items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-10 pointer-events-none">
+          <div className="w-11 h-11 rounded-full bg-white text-zinc-950 flex items-center justify-center shadow-lg">
+            <Play className="w-4 h-4 fill-current ml-0.5" />
           </div>
         </div>
 
         {/* Bottom Hover Actions */}
-        <div className="hidden md:flex absolute bottom-2.5 right-2.5 items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
+        <div className="hidden md:flex absolute bottom-2 right-2 items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-10">
           <button
             onClick={toggleBookmark}
             aria-label={isBookmarked ? "Remove from watchlist" : "Add to watchlist"}
             className={cn(
               "w-8 h-8 rounded-full flex items-center justify-center transition-colors shadow-md",
               isBookmarked
-                ? "bg-brand-600 text-white"
-                : "bg-black/80 hover:bg-black text-white/90 border border-white/15"
+                ? "bg-white text-zinc-950"
+                : "bg-black/80 hover:bg-black text-white border border-white/15"
             )}
           >
             {isBookmarked ? <Check className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
@@ -136,7 +133,7 @@ function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardPr
             <button
               onClick={handleInfo}
               aria-label="More information"
-              className="w-8 h-8 rounded-full bg-black/80 hover:bg-black text-white/90 flex items-center justify-center transition-colors border border-white/15 shadow-md"
+              className="w-8 h-8 rounded-full bg-black/80 hover:bg-black text-white flex items-center justify-center transition-colors border border-white/15 shadow-md"
             >
               <Info className="w-4 h-4" />
             </button>
@@ -144,37 +141,15 @@ function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardPr
         </div>
       </Link>
 
-      {/* Card Body */}
-      <div className="p-2.5 sm:p-3 2xl:p-4 flex flex-col flex-1 justify-between gap-1 sm:gap-1.5">
-        <div>
-          <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] 2xl:text-xs text-foreground-muted font-medium">
-            <span className="uppercase tracking-wider font-mono text-[9px] sm:text-[10px] 2xl:text-[11px] text-brand-400 font-semibold">
-              {media.type === "tv" ? "TV Series" : "Movie"}
-            </span>
-            {media.releaseYear && <span>•</span>}
-            {media.releaseYear && <span>{media.releaseYear}</span>}
-            {media.runtime && <span>•</span>}
-            {media.runtime && <span>{media.runtime}</span>}
-          </div>
-
-          <h3 className="font-bold text-xs sm:text-sm 2xl:text-base text-foreground group-hover:text-brand-400 transition-colors line-clamp-1 mt-0.5">
-            <Link href={watchUrl}>{media.title}</Link>
-          </h3>
-        </div>
-
-        {/* Genres Pill Row */}
-        {media.genres && media.genres.length > 0 && (
-          <div className="flex flex-wrap gap-1 mt-0.5 sm:mt-1">
-            {media.genres.slice(0, 2).map((genre) => (
-              <span
-                key={genre}
-                className="text-[9px] sm:text-[10px] 2xl:text-xs px-1.5 py-0.5 rounded-md bg-surface-hover/80 text-foreground-muted border border-surface-border font-medium"
-              >
-                {genre}
-              </span>
-            ))}
-          </div>
-        )}
+      {/* Clean Minimal Caption Below Poster */}
+      <div className="pt-2 px-0.5">
+        <h3 className="font-semibold text-xs sm:text-sm text-foreground group-hover:text-white transition-colors line-clamp-1">
+          <Link href={watchUrl}>{media.title}</Link>
+        </h3>
+        <p className="text-[11px] text-foreground-muted mt-0.5 line-clamp-1">
+          {media.releaseYear ? media.releaseYear : media.type === "tv" ? "Series" : "Film"}
+          {media.genres?.[0] ? ` · ${media.genres[0]}` : ""}
+        </p>
       </div>
     </div>
   );

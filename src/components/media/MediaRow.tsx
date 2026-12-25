@@ -2,7 +2,7 @@
 
 import React, { useRef, useState, useEffect, useCallback, memo } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { MediaItem } from "@/lib/types";
 import { MediaCard } from "./MediaCard";
 
@@ -75,31 +75,23 @@ function MediaRowComponent({
   return (
     <section className="space-y-3.5 relative group select-none perf-row">
       {/* Row Header */}
-      <div className="flex items-end justify-between px-1">
-        <div>
-          {title && (
-            <h2 className="text-xl md:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <span>{title}</span>
-              <span className="text-xs font-mono font-normal text-foreground-muted/60">
-                ({items.length})
-              </span>
-            </h2>
-          )}
-          {subtitle && (
-            <p className="text-xs md:text-sm text-foreground-muted mt-0.5">
-              {subtitle}
-            </p>
-          )}
-        </div>
+      <div className="flex items-center justify-between px-0.5">
+        {title ? (
+          <h2 className="text-lg md:text-xl font-bold tracking-tight text-foreground">
+            {title}
+          </h2>
+        ) : (
+          <div />
+        )}
 
         <div className="flex items-center gap-2">
           {viewAllHref && (
             <Link
               href={viewAllHref}
-              className="text-xs md:text-sm font-semibold text-brand-400 hover:text-brand-300 flex items-center gap-1 transition-colors mr-2 group/link"
+              className="text-xs font-medium text-foreground-muted hover:text-foreground flex items-center gap-0.5 transition-colors mr-1"
             >
-              <span>Explore all</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover/link:translate-x-0.5 transition-transform" />
+              <span>See all</span>
+              <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           )}
 

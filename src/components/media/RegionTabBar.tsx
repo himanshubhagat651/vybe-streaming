@@ -77,25 +77,22 @@ export function RegionTabBar({
   return (
     <div className={cn("space-y-3 select-none", className)}>
       {/* Header bar */}
-      <div className="flex items-center justify-between px-1">
-        <div className="flex items-center gap-2">
-          <Globe className="w-4 h-4 text-brand-400" />
-          <span className="text-xs sm:text-sm font-bold text-foreground tracking-wide uppercase font-mono">
-            {title}
-          </span>
-        </div>
+      <div className="flex items-center justify-between px-0.5">
+        <h2 className="text-lg md:text-xl font-bold tracking-tight text-foreground">
+          {title}
+        </h2>
 
         <button
           onClick={() => setIsAddModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold bg-surface-hover hover:bg-surface-border text-brand-400 hover:text-brand-300 border border-surface-border transition-all active:scale-95 shadow-sm"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-surface hover:bg-surface-hover text-foreground-muted hover:text-foreground border border-surface-border transition-colors"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>Add Region</span>
+          <span>Add country</span>
         </button>
       </div>
 
       {/* Horizontal Scrollable Region Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 pt-1 no-scrollbar scrollbar-none">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar scrollbar-none">
         {activeRegions.map((region) => {
           const isSelected = selectedRegion.toUpperCase() === region.code.toUpperCase();
           const isRemovable = region.code !== "all" && region.code !== "IN";
@@ -105,26 +102,13 @@ export function RegionTabBar({
               key={region.code}
               onClick={() => onSelectRegion(region.code)}
               className={cn(
-                "group relative inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-semibold whitespace-nowrap transition-all duration-200 border shrink-0 active:scale-95",
+                "group relative inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors border shrink-0",
                 isSelected
-                  ? "bg-gradient-to-r from-brand-600 to-indigo-600 text-white border-brand-500/50 shadow-lg shadow-brand-600/30 font-bold scale-[1.02]"
-                  : "bg-surface hover:bg-surface-hover text-foreground-muted hover:text-foreground border-surface-border hover:border-surface-border/80"
+                  ? "bg-foreground text-background border-foreground font-semibold"
+                  : "bg-surface hover:bg-surface-hover text-foreground-muted hover:text-foreground border-surface-border"
               )}
             >
-              <span className="text-base">{region.flag}</span>
               <span>{region.name}</span>
-              {region.alias && (
-                <span
-                  className={cn(
-                    "text-[10px] font-mono px-1.5 py-0.5 rounded-md hidden sm:inline",
-                    isSelected
-                      ? "bg-white/20 text-white"
-                      : "bg-surface-hover text-foreground-muted/70 group-hover:text-foreground-muted"
-                  )}
-                >
-                  {region.alias}
-                </span>
-              )}
 
               {/* Remove Tab Option (For custom added tabs) */}
               {isRemovable && (
@@ -132,8 +116,8 @@ export function RegionTabBar({
                   onClick={(e) => handleRemoveTab(e, region.code)}
                   title="Remove tab"
                   className={cn(
-                    "ml-0.5 p-0.5 rounded-full hover:bg-white/20 opacity-40 hover:opacity-100 transition-opacity",
-                    isSelected ? "text-white" : "text-foreground-muted"
+                    "ml-0.5 p-0.5 rounded-full opacity-50 hover:opacity-100 transition-opacity",
+                    isSelected ? "text-background" : "text-foreground-muted"
                   )}
                 >
                   <X className="w-3 h-3" />
@@ -144,13 +128,9 @@ export function RegionTabBar({
         })}
       </div>
 
-      {/* Indian Cinema Sub-Language & Industry Selector */}
+      {/* Indian Language Filter */}
       {selectedRegion.toUpperCase() === "IN" && onSelectSubLang && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-0.5 no-scrollbar animate-fadeIn">
-          <span className="text-[11px] font-bold text-foreground-muted uppercase tracking-wider pl-1 pr-1 shrink-0 flex items-center gap-1">
-            <span>🇮🇳</span>
-            <span>Industries:</span>
-          </span>
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
           {INDIAN_LANGUAGES.map((lang) => {
             const isSubSelected =
               (selectedSubLang || "all").toLowerCase() === lang.code.toLowerCase();
@@ -159,27 +139,13 @@ export function RegionTabBar({
                 key={lang.code}
                 onClick={() => onSelectSubLang(lang.code)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border shrink-0 active:scale-95",
+                  "px-3 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors border shrink-0",
                   isSubSelected
-                    ? "bg-gradient-to-r from-amber-500/20 to-brand-500/20 text-amber-300 border-amber-500/50 shadow-sm"
-                    : "bg-surface-hover/60 text-foreground-muted hover:text-foreground border-surface-border hover:bg-surface-hover"
+                    ? "bg-surface-hover text-foreground border-white/25 font-semibold"
+                    : "bg-transparent text-foreground-muted hover:text-foreground border-surface-border hover:bg-surface-hover/50"
                 )}
               >
-                <span>{lang.flag}</span>
-                <span>{lang.name}</span>
-                {typeof lang.count === "number" && (
-                  <span className={cn(
-                    "text-[10px] px-1.5 py-0.5 rounded-full font-mono font-medium transition-colors",
-                    isSubSelected
-                      ? "bg-amber-500/30 text-amber-200 border border-amber-500/40"
-                      : "bg-surface text-foreground-muted border border-surface-border"
-                  )}>
-                    {lang.count}
-                  </span>
-                )}
-                <span className="text-[10px] opacity-70 hidden sm:inline">
-                  • {lang.industry}
-                </span>
+                {lang.name}
               </button>
             );
           })}
