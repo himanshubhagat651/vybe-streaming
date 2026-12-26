@@ -4,6 +4,7 @@ import { DEMO_MEDIA, DEMO_GENRES } from "../demoData";
 import { getRegionByCode } from "../regions";
 import screenscapeIndianCatalog from "../data/screenscapeIndian.json";
 import screenscapeSnapshot from "../data/screenscapeSnapshot.json";
+import hdplay4uCatalog from "../data/hdplay4uCatalog.json";
 
 const SCREENSCAPE_BASE_API = "https://web.screenscape.fun/api";
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
@@ -219,6 +220,9 @@ export class ScreenScapeProvider implements MetadataProvider {
       quality: raw.quality || "4K",
       genres,
       cast,
+      director: raw.director || undefined,
+      origin: raw.origin || undefined,
+      trailerKey: raw.trailerKey || undefined,
       seasons: seasons.length > 0 ? seasons : undefined,
       languageAvailable: Array.isArray(raw.languageAvailable) ? raw.languageAvailable : undefined,
       featured: raw.featured ?? true,
@@ -262,6 +266,8 @@ export class ScreenScapeProvider implements MetadataProvider {
       [snap.taMovies || [], "movie"],
       [snap.hiTv || [], "tv"],
       [snap.enMovies || [], "movie"],
+      [(hdplay4uCatalog.movies as any[]) || [], "movie"],
+      [(hdplay4uCatalog.tv as any[]) || [], "tv"],
       [(screenscapeIndianCatalog.movies as any[]) || [], "movie"],
       [(screenscapeIndianCatalog.tv as any[]) || [], "tv"],
     ];
@@ -1024,6 +1030,20 @@ export class ScreenScapeProvider implements MetadataProvider {
       }
 
       if (baseItem) {
+        if (localMatch) {
+          baseItem = {
+            ...baseItem,
+            imdbId: baseItem.imdbId || localMatch.imdbId,
+            cast: baseItem.cast?.length ? baseItem.cast : localMatch.cast || [],
+            director: baseItem.director || localMatch.director,
+            origin: baseItem.origin || localMatch.origin,
+            trailerKey: baseItem.trailerKey || localMatch.trailerKey,
+            languageAvailable:
+              baseItem.languageAvailable?.length
+                ? baseItem.languageAvailable
+                : localMatch.languageAvailable,
+          };
+        }
         if (numericId > 0) this.cache.set(cacheKey, baseItem);
         return baseItem;
       }
@@ -1239,7 +1259,41 @@ export class ScreenScapeProvider implements MetadataProvider {
         };
       }
 
-      // Pan-India: top Indian languages + Indian TV series
+      // Pan-India: top Indian languages + Indian TV series + scraped Indian HDPlay4u catalog
+      const indianOrigins = new Set([
+        "bollywood",
+        "tollywood",
+        "kollywood",
+        "mollywood",
+        "sandalwood",
+        "bengali",
+        "marathi",
+        "punjabi",
+      ]);
+      const isHd4uIndian = (m: any) =>
+        indianOrigins.has(String(m?.origin || "").toLowerCase());
+
+      const hd4uIndianMovies =
+        mediaType === "all" || mediaType === "movie"
+          ? ((hdplay4uCatalog.movies as any[]) || [])
+              .filter(isHd4uIndian)
+              .map((r: any) => this.mapScreenScapeItem(r, "movie"))
+          : [];
+      const hd4uIndianTv =
+        mediaType === "all" || mediaType === "tv"
+          ? ((hdplay4uCatalog.tv as any[]) || [])
+              .filter(
+                (m: any) =>
+                  isHd4uIndian(m) ||
+                  (Array.isArray(m?.languageAvailable) &&
+                    m.languageAvailable.some((l: string) => ["hi", "ta", "te", "ml"].includes(l)) &&
+                    !["hollywood", "korean", "japanese", "british", "chinese"].includes(
+                      String(m?.origin || "").toLowerCase()
+                    ))
+              )
+              .map((r: any) => this.mapScreenScapeItem(r, "tv"))
+          : [];
+
       const indianLangs = ["hi", "ta", "te", "ml", "kn", "bn", "mr", "pa"];
       const movieResponses =
         mediaType === "all" || mediaType === "movie"
@@ -1264,10 +1318,17 @@ export class ScreenScapeProvider implements MetadataProvider {
       );
       const tvList = (tvData?.results || []).map((r: any) => this.mapScreenScapeItem(r, "tv"));
 
-      const liveCombined = this.interleaveUnique([...movieLists, tvList]);
+      const hd4uPageSlice = (list: MediaItem[]) => list.slice((page - 1) * 8, page * 8);
+      const liveCombined = this.interleaveUnique([
+        hd4uPageSlice(hd4uIndianMovies),
+        hd4uPageSlice(hd4uIndianTv),
+        ...movieLists,
+        tvList,
+      ]);
       const totalCount =
         screenscapeIndianCatalog.totalMovies +
-        (mediaType === "movie" ? 0 : screenscapeIndianCatalog.totalTv);
+        hd4uIndianMovies.length +
+        (mediaType === "movie" ? 0 : screenscapeIndianCatalog.totalTv + hd4uIndianTv.length);
 
       if (liveCombined.length > 0) {
         return {
@@ -1385,6 +1446,35 @@ export class ScreenScapeProvider implements MetadataProvider {
     }
 
     return this.getTrending(mediaType, "week", page);
+  }
+
+  public getHdPlay4uCatalog(
+    mediaType: "all" | "movie" | "tv" = "all",
+    page: number = 1,
+    pageSize: number = 24
+  ): PaginatedResult<MediaItem> {
+    const movies = ((hdplay4uCatalog.movies as any[]) || []).map((r: any) =>
+      this.mapScreenScapeItem(r, "movie")
+    );
+    const tv = ((hdplay4uCatalog.tv as any[]) || []).map((r: any) =>
+      this.mapScreenScapeItem(r, "tv")
+    );
+
+    const pool =
+      mediaType === "movie"
+        ? movies
+        : mediaType === "tv"
+        ? tv
+        : this.interleaveUnique([movies, tv]);
+
+    const safePage = Math.max(1, page);
+    const start = (safePage - 1) * pageSize;
+    return {
+      page: safePage,
+      totalPages: Math.max(1, Math.ceil(pool.length / pageSize)),
+      totalResults: pool.length,
+      results: pool.slice(start, start + pageSize),
+    };
   }
 
   public async getGenres(_mediaType?: "movie" | "tv"): Promise<Genre[]> {

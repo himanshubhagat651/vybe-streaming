@@ -44,6 +44,8 @@ export interface MediaItem {
   genres: string[];
   cast: CastMember[];
   director?: string;
+  origin?: string;
+  trailerKey?: string;
   seasons?: Season[];
   featured?: boolean;
   trendingRank?: number;

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { MediaItem, MediaType } from "@/lib/types";
 import screenscapeIndianCatalog from "@/lib/data/screenscapeIndian.json";
 import screenscapeSnapshot from "@/lib/data/screenscapeSnapshot.json";
+import hdplay4uCatalog from "@/lib/data/hdplay4uCatalog.json";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -266,9 +267,32 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // 2. Merge Local Acclaimed Regional Snapshots (India / Korea / Anime / Global)
+    // 2. Merge Local Acclaimed Regional Snapshots + HDPlay4u Catalog (India / Korea / Anime / Global)
     const indianCatalog = screenscapeIndianCatalog as { movies?: any[]; tv?: any[] };
+    const hd4uCatalog = hdplay4uCatalog as { movies?: any[]; tv?: any[] };
     const snap = screenscapeSnapshot as unknown as Record<string, any[]>;
+
+    const resolveHd4uCountry = (origin?: string): string | undefined => {
+      const o = (origin || "").toLowerCase();
+      if (["bollywood", "tollywood", "kollywood", "mollywood", "sandalwood", "bengali", "marathi", "punjabi"].includes(o)) {
+        return "India";
+      }
+      if (o === "korean") return "South Korea";
+      if (o === "japanese") return "Japan";
+      if (o === "chinese") return "China";
+      if (o === "hollywood") return "United States";
+      if (o === "british") return "United Kingdom";
+      return undefined;
+    };
+
+    for (const raw of [
+      ...(type !== "tv" ? hd4uCatalog.movies || [] : []),
+      ...(type !== "movie" ? hd4uCatalog.tv || [] : []),
+    ]) {
+      const cLabel = resolveHd4uCountry(raw.origin);
+      const item = mapSnapshotItem(raw, raw.type, cLabel);
+      if (item) candidates.push(item);
+    }
 
     if (scope === "india" || scope === "world") {
       if (type !== "tv") {

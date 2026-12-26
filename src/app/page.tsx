@@ -75,6 +75,13 @@ export default async function HomePage() {
     .slice(0, 14)
     .map((m) => slimCardItem(m));
 
+  const hdplay4uMovies = provider.getHdPlay4uCatalog
+    ? provider.getHdPlay4uCatalog("movie", 1, 18).results.map((m) => slimCardItem(m))
+    : [];
+  const hdplay4uSeries = provider.getHdPlay4uCatalog
+    ? provider.getHdPlay4uCatalog("tv", 1, 18).results.map((m) => slimCardItem(m))
+    : [];
+
   const initialRegionalItems = (
     (indianAllData.results?.length ?? 0) > 0
       ? indianAllData.results.slice(0, 14).map((m) => slimCardItem(m))
@@ -95,6 +102,8 @@ export default async function HomePage() {
     animeList: (animeData.results || []).slice(0, 14).map((m) => slimCardItem(m)),
     indianCinemaList,
     indianSeriesList,
+    hdplay4uMovies,
+    hdplay4uSeries,
     initialRegionalItems,
     genres: listWithAnime,
   };

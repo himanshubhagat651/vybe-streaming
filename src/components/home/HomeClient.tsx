@@ -25,6 +25,8 @@ export interface HomeInitialData {
   animeList: MediaItem[];
   indianCinemaList: MediaItem[];
   indianSeriesList: MediaItem[];
+  hdplay4uMovies: MediaItem[];
+  hdplay4uSeries: MediaItem[];
   initialRegionalItems: MediaItem[];
   genres: Genre[];
 }
@@ -44,6 +46,8 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
   const [animeList, setAnimeList] = useState<MediaItem[]>(initialData.animeList);
   const [indianCinemaList, setIndianCinemaList] = useState<MediaItem[]>(initialData.indianCinemaList);
   const [indianSeriesList, setIndianSeriesList] = useState<MediaItem[]>(initialData.indianSeriesList);
+  const hdplay4uMovies = initialData.hdplay4uMovies || [];
+  const hdplay4uSeries = initialData.hdplay4uSeries || [];
   const [trendingAll, setTrendingAll] = useState<MediaItem[]>(initialData.trendingAll);
   const [activeGenre, setActiveGenre] = useState("all");
   const [activeGenreItems, setActiveGenreItems] = useState<MediaItem[]>([]);
@@ -512,6 +516,32 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
           onOpenInfo={(item) => setSelectedMedia(item)}
         />
       </ScrollReveal>
+
+      {/* HDPlay4u Scraped Movies Row */}
+      {hdplay4uMovies.length > 0 && (
+        <ScrollReveal>
+          <MediaRow
+            title="HDPlay4u Latest & Hindi Dubbed Movies"
+            subtitle="Bollywood, South Indian & Hollywood Hindi-dubbed releases"
+            items={hdplay4uMovies}
+            viewAllHref="/browse?type=movie&sort=hdplay4u"
+            onOpenInfo={(item) => setSelectedMedia(item)}
+          />
+        </ScrollReveal>
+      )}
+
+      {/* HDPlay4u Scraped Web Series Row */}
+      {hdplay4uSeries.length > 0 && (
+        <ScrollReveal>
+          <MediaRow
+            title="HDPlay4u Web Series"
+            subtitle="Binge-worthy OTT & Hindi series collection"
+            items={hdplay4uSeries}
+            viewAllHref="/browse?type=tv&sort=hdplay4u"
+            onOpenInfo={(item) => setSelectedMedia(item)}
+          />
+        </ScrollReveal>
+      )}
 
       {/* Popular Movies Row */}
       <ScrollReveal>

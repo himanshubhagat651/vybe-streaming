@@ -21,11 +21,11 @@ function BrowseContent() {
   const genreParam = searchParams.get("genre") || "all";
   const regionParam = searchParams.get("region") || "all";
   const subLangParam = searchParams.get("subLang") || searchParams.get("lang") || "all";
-  const sortParam = (searchParams.get("sort") as "trending" | "popular") || (searchParams.get("type") ? "trending" : "trending");
+  const sortParam = (searchParams.get("sort") as "trending" | "popular" | "hdplay4u") || "trending";
   const pageParam = parseInt(searchParams.get("page") || "1", 10);
 
   const [filterType, setFilterType] = useState<"movie" | "tv" | "all">(typeParam);
-  const [filterSort, setFilterSort] = useState<"trending" | "popular">(sortParam);
+  const [filterSort, setFilterSort] = useState<"trending" | "popular" | "hdplay4u">(sortParam);
   const [filterGenre, setFilterGenre] = useState<string>(genreParam);
   const [filterRegion, setFilterRegion] = useState<string>(regionParam);
   const [filterSubLang, setFilterSubLang] = useState<string>(subLangParam);
@@ -46,7 +46,7 @@ function BrowseContent() {
     const currentGenre = searchParams.get("genre") || "all";
     const currentRegion = searchParams.get("region") || "all";
     const currentSubLang = searchParams.get("subLang") || searchParams.get("lang") || "all";
-    const currentSort = (searchParams.get("sort") as "trending" | "popular") || (searchParams.get("type") === "tv" ? "trending" : "trending");
+    const currentSort = (searchParams.get("sort") as "trending" | "popular" | "hdplay4u") || "trending";
     const currentPageNum = parseInt(searchParams.get("page") || "1", 10);
 
     setFilterType(currentType);
@@ -71,7 +71,7 @@ function BrowseContent() {
 
   const loadData = async (
     type: "movie" | "tv" | "all",
-    sort: "trending" | "popular",
+    sort: "trending" | "popular" | "hdplay4u",
     page: number,
     genre: string,
     region: string,
@@ -88,6 +88,8 @@ function BrowseContent() {
           page,
           region.toUpperCase() === "IN" && subLang !== "all" ? subLang : undefined
         );
+      } else if (sort === "hdplay4u") {
+        data = await fetchPopular(type, page, "hdplay4u");
       } else if (genre && genre !== "all") {
         data = await fetchByGenre(genre, type === "all" ? undefined : type, page);
       } else if (sort === "trending") {
@@ -125,7 +127,7 @@ function BrowseContent() {
 
   const updateUrl = (
     newType: "movie" | "tv" | "all",
-    newSort: "trending" | "popular",
+    newSort: "trending" | "popular" | "hdplay4u",
     newGenre: string,
     newPage: number,
     newRegion: string,
@@ -151,7 +153,7 @@ function BrowseContent() {
     updateUrl(newType, filterSort, filterGenre, 1, filterRegion, filterSubLang);
   };
 
-  const handleSortChange = (newSort: "trending" | "popular") => {
+  const handleSortChange = (newSort: "trending" | "popular" | "hdplay4u") => {
     setFilterSort(newSort);
     setCurrentPage(1);
     updateUrl(filterType, newSort, filterGenre, 1, filterRegion, filterSubLang);
@@ -226,6 +228,18 @@ function BrowseContent() {
                     : "Anime Collection"}
                 </span>
               </>
+            ) : filterSort === "hdplay4u" ? (
+              <>
+                <Globe className="w-7 h-7 text-brand-600 dark:text-brand-400" />
+                <span>
+                  HDPlay4u{" "}
+                  {filterType === "tv"
+                    ? "Web Series"
+                    : filterType === "movie"
+                    ? "Movies"
+                    : "Full Catalog"}
+                </span>
+              </>
             ) : filterType === "tv" ? (
               <>
                 <Tv className="w-7 h-7 text-brand-600 dark:text-brand-400" />
@@ -248,6 +262,8 @@ function BrowseContent() {
               ? `Streaming regional and country-specific movies, TV series, and trending productions from ${activeRegionObj.name}${activeRegionObj.alias ? ` • ${activeRegionObj.alias}` : ""}.`
               : filterGenre.toLowerCase() === "anime"
               ? "Stream acclaimed Japanese anime series, cyberpunk sagas, supernatural thrillers, and studio feature films."
+              : filterSort === "hdplay4u"
+              ? "Complete HDPlay4u catalog: Bollywood, South Hindi dubbed, Hollywood & OTT web series."
               : filterType === "tv"
               ? "Discover television seasons, binge-worthy series, and global trending releases."
               : filterType === "movie"
@@ -329,6 +345,17 @@ function BrowseContent() {
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Popular</span>
+              </button>
+              <button
+                onClick={() => handleSortChange("hdplay4u")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                  filterSort === "hdplay4u"
+                    ? "bg-brand-600 text-white shadow-sm"
+                    : "text-foreground-muted hover:text-foreground"
+                }`}
+              >
+                <Globe className="w-3.5 h-3.5" />
+                <span>HDPlay4u</span>
               </button>
             </div>
           )}
@@ -446,7 +473,9 @@ function BrowseContent() {
               ? `We couldn't find ${
                   filterType === "all"
                     ? "entertainment"
-                    : filterType === "tv"
+                    : filterSort === "hdplay4u"
+              ? "Complete HDPlay4u catalog: Bollywood, South Hindi dubbed, Hollywood & OTT web series."
+              : filterType === "tv"
                     ? "TV series"
                     : "movies"
                 } for ${activeRegionObj.name} in this combination.`

@@ -16,6 +16,12 @@ export interface MetadataProvider {
     page?: number
   ): Promise<PaginatedResult<MediaItem>>;
 
+  getHdPlay4uCatalog?(
+    mediaType?: "all" | "movie" | "tv",
+    page?: number,
+    pageSize?: number
+  ): PaginatedResult<MediaItem>;
+
   search(
     query: string,
     mediaType?: "all" | "movie" | "tv",
