@@ -74,7 +74,20 @@ export interface ProviderStatus {
 // Phase 4: Auth, Profiles, Watchlist & History Types
 // ==============================================================================
 
-export type SupportedLanguage = "hindi" | "eng" | "french";
+export type SupportedLanguage =
+  | "hindi"
+  | "eng"
+  | "tamil"
+  | "telugu"
+  | "malayalam"
+  | "kannada"
+  | "bengali"
+  | "punjabi"
+  | "marathi"
+  | "japanese"
+  | "korean"
+  | "spanish"
+  | "french";
 export type SupportedTheme = "dark" | "light";
 
 export interface UserProfile {

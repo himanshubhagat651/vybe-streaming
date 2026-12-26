@@ -11,6 +11,8 @@ import {
   Loader2,
   CheckCircle2,
   Magnet,
+  Lock,
+  Unlock,
 } from "lucide-react";
 import { TorrentFallbackModal } from "./TorrentFallbackModal";
 import { MediaType, SupportedLanguage } from "@/lib/types";
@@ -20,10 +22,11 @@ import {
   SUPPORTED_LANGUAGES,
   DEFAULT_PLAYER_BASE_URL,
   VIDLINK_PLAYER_BASE_URL,
+  normalizeAudioLanguage,
 } from "@/lib/player/url";
 import {
   isPermittedOrigin,
-  requestProgressFromEmbed,
+  sendAudioPreferenceToEmbed,
   sendProgressToEmbed,
 } from "@/lib/player/postmessage";
 import { Button } from "@/components/ui/Button";
@@ -36,10 +39,19 @@ interface ScreenScapePlayerProps {
   season?: number | string;
   episode?: number | string;
   title: string;
+  initialLanguage?: string;
   isTheaterMode?: boolean;
   onToggleTheaterMode?: () => void;
   className?: string;
 }
+
+const QUICK_AUDIO_CODES: readonly SupportedLanguage[] = [
+  "hindi",
+  "eng",
+  "tamil",
+  "telugu",
+  "japanese",
+];
 
 export function ScreenScapePlayer({
   tmdbId,
@@ -47,46 +59,112 @@ export function ScreenScapePlayer({
   season = 1,
   episode = 1,
   title,
+  initialLanguage,
   isTheaterMode = false,
   onToggleTheaterMode,
   className = "",
 }: ScreenScapePlayerProps) {
   const { user, updateProfile } = useAuth();
-  const { history, updateWatchProgress } = useUserData();
+  const { history } = useUserData();
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const [selectedLanguage, setSelectedLanguage] = useState<string>(() => {
+  const [selectedLanguage, setSelectedLanguage] = useState<SupportedLanguage>(() => {
+    if (initialLanguage) {
+      return normalizeAudioLanguage(initialLanguage).code;
+    }
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("vybe_preferred_audio");
-      if (saved) return saved;
+      if (saved) return normalizeAudioLanguage(saved).code;
     }
-    return user?.preferredLanguage || "hindi";
+    return normalizeAudioLanguage(user?.preferredLanguage || "hindi").code;
   });
+  const [isAudioLocked, setIsAudioLocked] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("vybe_audio_locked") !== "0";
+    }
+    return true;
+  });
+  const lockedLangRef = useRef<SupportedLanguage>(selectedLanguage);
+  lockedLangRef.current = selectedLanguage;
+
   const [selectedServer, setSelectedServer] = useState<string>(DEFAULT_PLAYER_BASE_URL);
   const [isLoadingIframe, setIsLoadingIframe] = useState<boolean>(true);
   const [reloadKey, setReloadKey] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
   // postMessage Bridge State
-  const [isEmbedReady, setIsEmbedReady] = useState<boolean>(false);
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
-  const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [isTorrentModalOpen, setIsTorrentModalOpen] = useState<boolean>(false);
 
+  // Only inherit profile language on first load if user has never picked an explicit local/URL lock
   useEffect(() => {
-    if (user?.preferredLanguage) {
-      setSelectedLanguage(user.preferredLanguage);
+    if (initialLanguage) return;
+    if (typeof window !== "undefined" && localStorage.getItem("vybe_preferred_audio")) {
+      return;
     }
-  }, [user?.preferredLanguage]);
+    if (user?.preferredLanguage) {
+      const opt = normalizeAudioLanguage(user.preferredLanguage);
+      setSelectedLanguage(opt.code);
+      lockedLangRef.current = opt.code;
+    }
+  }, [user?.preferredLanguage, initialLanguage]);
+
+  // Keep locked language invariant across storage/focus events so external state cannot revert it mid-watch
+  useEffect(() => {
+    if (!isAudioLocked || typeof window === "undefined") return;
+    const enforceLock = () => {
+      const stored = localStorage.getItem("vybe_preferred_audio");
+      const currentLocked = lockedLangRef.current;
+      if (stored !== currentLocked) {
+        localStorage.setItem("vybe_preferred_audio", currentLocked);
+      }
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("lan") !== currentLocked) {
+        url.searchParams.set("lan", currentLocked);
+        window.history.replaceState(null, "", url.toString());
+      }
+    };
+    enforceLock();
+    window.addEventListener("storage", enforceLock);
+    window.addEventListener("focus", enforceLock);
+    return () => {
+      window.removeEventListener("storage", enforceLock);
+      window.removeEventListener("focus", enforceLock);
+    };
+  }, [selectedLanguage, isAudioLocked]);
+
+  const activeLangOption = normalizeAudioLanguage(selectedLanguage);
 
   const handleLanguageChange = (newLang: string) => {
-    setSelectedLanguage(newLang);
+    const opt = normalizeAudioLanguage(newLang);
+    setSelectedLanguage(opt.code);
+    lockedLangRef.current = opt.code;
+    setIsAudioLocked(true);
     if (typeof window !== "undefined") {
-      localStorage.setItem("vybe_preferred_audio", newLang);
+      localStorage.setItem("vybe_preferred_audio", opt.code);
+      localStorage.setItem("vybe_audio_locked", "1");
+      const url = new URL(window.location.href);
+      url.searchParams.set("lan", opt.code);
+      window.history.replaceState(null, "", url.toString());
     }
-    if (user && (newLang === "eng" || newLang === "hindi" || newLang === "french")) {
-      updateProfile({ preferredLanguage: newLang as SupportedLanguage });
+    setReloadKey((prev) => prev + 1);
+    setSyncStatus(`Audio locked to ${opt.shortLabel} across this stream`);
+    if (user) {
+      updateProfile({ preferredLanguage: opt.code });
     }
+  };
+
+  const toggleAudioLock = () => {
+    const nextLocked = !isAudioLocked;
+    setIsAudioLocked(nextLocked);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("vybe_audio_locked", nextLocked ? "1" : "0");
+    }
+    setSyncStatus(
+      nextLocked
+        ? `Audio strictly locked to ${activeLangOption.shortLabel}`
+        : "Audio lock paused — click any language to re-lock"
+    );
   };
 
   // Validate parameters and generate the documented ScreenScape URL
@@ -118,17 +196,22 @@ export function ScreenScapePlayer({
   savedItemRef.current = savedItem;
   const [showSlowStreamHint, setShowSlowStreamHint] = useState(false);
 
-  // Reset loading & ready state when the source URL changes
+  // Reset loading state when the source URL changes (keep locked audio status visible if just switched)
   useEffect(() => {
     setIsLoadingIframe(true);
-    setIsEmbedReady(false);
-    setSyncStatus(null);
     setShowSlowStreamHint(false);
     const slowTimer = setTimeout(() => {
       setShowSlowStreamHint(true);
     }, 6000);
     return () => clearTimeout(slowTimer);
   }, [embedUrl, reloadKey]);
+
+  const dispatchAudioPreference = useCallback(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    const opt = normalizeAudioLanguage(lockedLangRef.current);
+    sendAudioPreferenceToEmbed(win, selectedServer, opt.code, opt.iso);
+  }, [selectedServer]);
 
   // postMessage Listener for SCREENSCAPE_EMBED_READY handshake
   useEffect(() => {
@@ -141,8 +224,7 @@ export function ScreenScapePlayer({
         data?.type === "SCREENSCAPE_EMBED_READY" ||
         data?.type === "VIDPLUS_EMBED_READY"
       ) {
-        setIsEmbedReady(true);
-        setSyncStatus("Bridge Ready");
+        dispatchAudioPreference();
 
         const currentSaved = savedItemRef.current;
         // Automatically dispatch saved progress if available in VYBE
@@ -160,7 +242,9 @@ export function ScreenScapePlayer({
               4000
             ).then((res) => {
               if (res.success) {
-                setSyncStatus(`Restored position: ${currentSaved.progressSeconds}s`);
+                setSyncStatus(
+                  `Audio locked: ${normalizeAudioLanguage(lockedLangRef.current).shortLabel} • Restored ${currentSaved.progressSeconds}s`
+                );
               }
             });
           }
@@ -172,50 +256,7 @@ export function ScreenScapePlayer({
     return () => {
       window.removeEventListener("message", handleEmbedMessage);
     };
-  }, [numericTmdbId, numericSeason, numericEpisode, selectedServer]);
-
-  // Request progress from embed iframe manually or periodically
-  const handleSyncFromEmbed = useCallback(async () => {
-    if (!numericTmdbId || !iframeRef.current?.contentWindow) return;
-
-    setIsSyncing(true);
-    setSyncStatus("Requesting embed progress...");
-
-    try {
-      const res = await requestProgressFromEmbed(
-        iframeRef.current.contentWindow,
-        selectedServer,
-        {
-          tmdbId: numericTmdbId,
-          season: numericSeason,
-          episode: numericEpisode,
-        },
-        5000
-      );
-
-      if (res.success && res.progressSeconds !== undefined) {
-        setSyncStatus(`Synced: ${res.progressSeconds}s`);
-        await updateWatchProgress({
-          tmdbId: numericTmdbId,
-          mediaType: type,
-          title,
-          season: numericSeason,
-          episode: numericEpisode,
-          progressSeconds: res.progressSeconds,
-          durationSeconds: savedItem?.durationSeconds || 5400,
-        });
-      } else {
-        setSyncStatus(res.error || "Embed progress query timed out");
-      }
-    } catch (err: unknown) {
-      setSyncStatus(err instanceof Error ? err.message : "Sync failed");
-    } finally {
-      setIsSyncing(false);
-      setTimeout(() => {
-        setSyncStatus(null);
-      }, 6000);
-    }
-  }, [numericTmdbId, numericSeason, numericEpisode, selectedServer, title, type, savedItem, updateWatchProgress]);
+  }, [numericTmdbId, numericSeason, numericEpisode, selectedServer, dispatchAudioPreference]);
 
   // Fullscreen change listener
   useEffect(() => {
@@ -245,91 +286,197 @@ export function ScreenScapePlayer({
 
   const handleReload = () => {
     setIsLoadingIframe(true);
-    setIsEmbedReady(false);
     setReloadKey((prev) => prev + 1);
   };
 
   return (
     <div className={`space-y-3.5 select-none ${className}`}>
-      {/* Player Viewport Container (Hardware-isolated GPU plane, zero layout transitions) */}
+      {/* Player Container with Integrated Top Audio Selector (stays inside Fullscreen & Theater!) */}
       <div
         id="screenscape-player-container"
-        className={`relative w-full rounded-3xl overflow-hidden bg-black border border-surface-border shadow-2xl transform-gpu [contain:layout_paint] ${
-          isTheaterMode ? "aspect-[21/9] max-h-[82vh]" : "aspect-video"
-        }`}
+        className="relative w-full rounded-3xl overflow-hidden bg-black border border-surface-border shadow-2xl transform-gpu [contain:layout_paint] flex flex-col"
       >
-        {/* Input Validation Error State */}
-        {!validation.isValid ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-surface/95 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-danger/10 text-danger flex items-center justify-center ring-1 ring-danger/20">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-            <div className="max-w-md space-y-1">
-              <h3 className="text-base font-bold text-foreground">
-                Invalid Media Identifier
-              </h3>
-              <p className="text-xs text-foreground-muted">
-                {validation.errorMessage || "A valid numeric TMDB ID is required to request ScreenScape streams."}
-              </p>
-            </div>
-          </div>
-        ) : (
-          <>
-            {/* Solid Loading Overlay (No backdrop-blur compositing over active video decode) */}
-            {isLoadingIframe && (
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/95 space-y-3 p-4 text-center">
-                <Loader2 className="w-8 h-8 text-brand-400 animate-spin" />
-                <p className="text-xs text-gray-300 font-mono tracking-wide">
-                  Connecting to stream server...
-                </p>
-                {showSlowStreamHint && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSelectedServer(
-                        selectedServer === VIDLINK_PLAYER_BASE_URL
-                          ? DEFAULT_PLAYER_BASE_URL
-                          : VIDLINK_PLAYER_BASE_URL
-                      )
-                    }
-                    className="mt-1 px-3 py-1.5 rounded-full bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold transition-colors"
-                  >
-                    Taking too long? Switch to {selectedServer === VIDLINK_PLAYER_BASE_URL ? "ScreenScape" : "VidLink Fast CDN"} &rarr;
-                  </button>
-                )}
-              </div>
-            )}
+        {/* In-Player Audio Language & Server Lock Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-zinc-950 border-b border-white/10 text-xs shrink-0 z-20">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-300 mr-0.5 shrink-0">
+              <Globe className="w-3.5 h-3.5 text-brand-400" />
+              <span>Audio:</span>
+            </span>
 
-            {/* Stream Iframe */}
-            <iframe
-              ref={iframeRef}
-              key={`${embedUrl}-${reloadKey}`}
-              src={embedUrl}
-              title={`Watch ${title} - Stream Player`}
-              width="100%"
-              height="100%"
-              frameBorder="0"
-              allowFullScreen
-              referrerPolicy="origin"
-              allow="autoplay; fullscreen; picture-in-picture; encrypted-media; accelerometer; gyroscope; clipboard-write"
-              onLoad={() => {
-                setIsLoadingIframe(false);
-                setShowSlowStreamHint(false);
-              }}
-              className="w-full h-full border-0 rounded-2xl transform-gpu"
-            />
-          </>
-        )}
+            {/* Quick 1-Tap Audio Pills */}
+            <div className="hidden sm:flex items-center gap-1">
+              {QUICK_AUDIO_CODES.map((code) => {
+                const opt = normalizeAudioLanguage(code);
+                const active = selectedLanguage === opt.code;
+                return (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    onClick={() => handleLanguageChange(opt.code)}
+                    className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all active:scale-95 border ${
+                      active
+                        ? "bg-brand-600 text-white border-brand-500 shadow-sm"
+                        : "bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border-white/10"
+                    }`}
+                  >
+                    {opt.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Full 13-Language Selector inside the video player */}
+            <select
+              value={selectedLanguage}
+              onChange={(e) => handleLanguageChange(e.target.value)}
+              aria-label="In-Player Audio Language"
+              className="h-7 px-2 rounded-md text-[11px] font-semibold bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-white focus:outline-none focus:ring-1 focus:ring-brand-500 max-w-[140px] sm:max-w-[165px]"
+            >
+              {SUPPORTED_LANGUAGES.map((lang) => (
+                <option key={lang.code} value={lang.code} className="bg-zinc-950 text-white">
+                  {lang.label}
+                </option>
+              ))}
+            </select>
+
+            {/* Strict Audio Lock Pill */}
+            <button
+              type="button"
+              onClick={toggleAudioLock}
+              title={
+                isAudioLocked
+                  ? `Language locked to ${activeLangOption.shortLabel} across episodes & server switches`
+                  : "Click to lock audio language"
+              }
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide border transition-colors ${
+                isAudioLocked
+                  ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/40"
+                  : "bg-zinc-900 text-zinc-400 border-white/10"
+              }`}
+            >
+              {isAudioLocked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+              <span className="hidden xs:inline">
+                {isAudioLocked ? `Locked: ${activeLangOption.shortLabel}` : "Unlocked"}
+              </span>
+            </button>
+          </div>
+
+          {/* Compact Player-Side Server & Fullscreen Actions */}
+          <div className="flex items-center gap-1.5 ml-auto shrink-0">
+            <div className="flex items-center gap-1">
+              {PLAYER_SERVERS.map((server) => {
+                const isActive = selectedServer === server.url;
+                return (
+                  <button
+                    key={`hud-${server.id}`}
+                    type="button"
+                    onClick={() => setSelectedServer(server.url)}
+                    className={`h-7 px-2 rounded-md text-[10px] font-semibold border transition-colors ${
+                      isActive
+                        ? "bg-zinc-100 text-zinc-950 border-white"
+                        : "bg-zinc-900 text-zinc-300 border-white/10 hover:bg-zinc-800"
+                    }`}
+                  >
+                    {server.id === "vidlink" ? "VidLink Multi-Audio" : "ScreenScape"}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              aria-label={isFullscreen ? "Exit Fullscreen" : "Fullscreen Player"}
+              className="h-7 w-7 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-200 flex items-center justify-center transition-colors"
+            >
+              {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Pure 16:9 / Theater Video Viewport */}
+        <div
+          className={`relative w-full flex-1 min-h-0 bg-black ${
+            isTheaterMode ? "aspect-[21/9] max-h-[82vh]" : "aspect-video"
+          }`}
+        >
+          {/* Input Validation Error State */}
+          {!validation.isValid ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-surface/95 space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-danger/10 text-danger flex items-center justify-center ring-1 ring-danger/20">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <div className="max-w-md space-y-1">
+                <h3 className="text-base font-bold text-foreground">
+                  Invalid Media Identifier
+                </h3>
+                <p className="text-xs text-foreground-muted">
+                  {validation.errorMessage || "A valid numeric TMDB ID is required to request ScreenScape streams."}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Solid Loading Overlay */}
+              {isLoadingIframe && (
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/95 space-y-3 p-4 text-center">
+                  <Loader2 className="w-8 h-8 text-brand-400 animate-spin" />
+                  <p className="text-xs text-gray-300 font-mono tracking-wide">
+                    Loading {activeLangOption.shortLabel} stream...
+                  </p>
+                  {showSlowStreamHint && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedServer(
+                          selectedServer === VIDLINK_PLAYER_BASE_URL
+                            ? DEFAULT_PLAYER_BASE_URL
+                            : VIDLINK_PLAYER_BASE_URL
+                        )
+                      }
+                      className="mt-1 px-3 py-1.5 rounded-full bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold transition-colors"
+                    >
+                      Taking too long? Switch to {selectedServer === VIDLINK_PLAYER_BASE_URL ? "ScreenScape" : "VidLink Fast CDN"} &rarr;
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Stream Iframe */}
+              <iframe
+                ref={iframeRef}
+                key={`${embedUrl}-${reloadKey}`}
+                src={embedUrl}
+                title={`Watch ${title} - ${activeLangOption.shortLabel} Stream`}
+                width="100%"
+                height="100%"
+                frameBorder="0"
+                allowFullScreen
+                referrerPolicy="origin"
+                allow="autoplay; fullscreen; picture-in-picture; encrypted-media; accelerometer; gyroscope; clipboard-write"
+                onLoad={() => {
+                  setIsLoadingIframe(false);
+                  setShowSlowStreamHint(false);
+                  dispatchAudioPreference();
+                }}
+                className="w-full h-full border-0 transform-gpu"
+              />
+            </>
+          )}
+        </div>
       </div>
 
-      {/* Hindi Audio Server Tip Banner */}
+      {/* Audio Lock & Multi-Audio Stream Tip Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500/15 via-surface to-brand-500/10 border border-amber-600/30 dark:border-amber-500/30 text-xs animate-fadeIn">
         <div className="flex items-start sm:items-center gap-2.5">
-          <span className="text-base shrink-0 mt-0.5 sm:mt-0">🇮🇳</span>
+          <span className="text-base shrink-0 mt-0.5 sm:mt-0">🎧</span>
           <div className="space-y-0.5 leading-snug">
-            <span className="font-bold text-amber-800 dark:text-amber-300">How to listen in Hindi:</span>
+            <span className="font-bold text-amber-800 dark:text-amber-300">
+              Audio Lock Active ({activeLangOption.shortLabel}):
+            </span>
             <span className="text-foreground-muted ml-1.5">
-              Inside the video player, click the <strong className="text-foreground">Server menu (top-left corner of video)</strong> and select <strong className="text-foreground">HDHub</strong>, <strong className="text-foreground">CineHindi</strong>, or <strong className="text-foreground">HindiBox</strong>, or click the <strong className="text-foreground">Audio / Settings gear icon</strong> on multi-audio streams.
+              Selected language stays locked across episodes &amp; reloads. If a multi-audio file switches voice tracks mid-playback, switch to <strong className="text-foreground">VidLink Multi-Audio</strong> (&rarr; Settings &rarr; Audio) or pick a single-language server (<strong className="text-foreground">BAE / Pulsar / ALS</strong>) inside the Server menu.
             </span>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { MediaType } from "../types";
+import { MediaType, SupportedLanguage } from "../types";
 
 export interface PlayerUrlOptions {
   tmdbId: number | string;
@@ -17,11 +17,36 @@ export interface ValidationResult {
   sanitizedEpisode?: number;
 }
 
-export const SUPPORTED_LANGUAGES = [
-  { code: "hindi", label: "🇮🇳 Hindi (Forced Audio Default)" },
-  { code: "eng", label: "🇺🇸 English (Original)" },
-  { code: "french", label: "🇫🇷 French" },
+export interface LanguageOption {
+  code: SupportedLanguage;
+  iso: string;
+  label: string;
+  shortLabel: string;
+}
+
+export const SUPPORTED_LANGUAGES: readonly LanguageOption[] = [
+  { code: "hindi", iso: "hi", label: "🇮🇳 Hindi (Locked Default)", shortLabel: "Hindi" },
+  { code: "eng", iso: "en", label: "🇺🇸 English (Original)", shortLabel: "English" },
+  { code: "tamil", iso: "ta", label: "🇮🇳 Tamil", shortLabel: "Tamil" },
+  { code: "telugu", iso: "te", label: "🇮🇳 Telugu", shortLabel: "Telugu" },
+  { code: "malayalam", iso: "ml", label: "🇮🇳 Malayalam", shortLabel: "Malayalam" },
+  { code: "kannada", iso: "kn", label: "🇮🇳 Kannada", shortLabel: "Kannada" },
+  { code: "bengali", iso: "bn", label: "🇮🇳 Bengali", shortLabel: "Bengali" },
+  { code: "punjabi", iso: "pa", label: "🇮🇳 Punjabi", shortLabel: "Punjabi" },
+  { code: "marathi", iso: "mr", label: "🇮🇳 Marathi", shortLabel: "Marathi" },
+  { code: "japanese", iso: "ja", label: "🇯🇵 Japanese", shortLabel: "Japanese" },
+  { code: "korean", iso: "ko", label: "🇰🇷 Korean", shortLabel: "Korean" },
+  { code: "spanish", iso: "es", label: "🇪🇸 Spanish", shortLabel: "Spanish" },
+  { code: "french", iso: "fr", label: "🇫🇷 French", shortLabel: "French" },
 ] as const;
+
+export function normalizeAudioLanguage(raw?: string | null): LanguageOption {
+  const val = (raw || "").trim().toLowerCase();
+  const matched = SUPPORTED_LANGUAGES.find(
+    (l) => l.code === val || l.iso === val || l.shortLabel.toLowerCase() === val
+  );
+  return matched || SUPPORTED_LANGUAGES[0];
+}
 
 export const DEFAULT_PLAYER_BASE_URL =
   process.env.NEXT_PUBLIC_SCREENSCAPE_EMBED_BASE_URL ||
@@ -97,15 +122,23 @@ export function buildScreenScapeEmbedUrl(options: PlayerUrlOptions): {
   }
 
   const base = options.baseUrl || DEFAULT_PLAYER_BASE_URL;
+  const langOpt = normalizeAudioLanguage(options.language);
 
-  // VidLink multi-server fallback format with multi-language enabled
+  // VidLink multi-server fallback format with language preference & Crimson accent
   if (base.includes("vidlink.pro")) {
     const isTv = options.type === "tv";
-    const vidlinkUrl = isTv
-      ? `https://vidlink.pro/tv/${validation.sanitizedTmdbId}/${validation.sanitizedSeason || 1}/${validation.sanitizedEpisode || 1}?multiLang=true`
-      : `https://vidlink.pro/movie/${validation.sanitizedTmdbId}?multiLang=true`;
+    const path = isTv
+      ? `https://vidlink.pro/tv/${validation.sanitizedTmdbId}/${validation.sanitizedSeason || 1}/${validation.sanitizedEpisode || 1}`
+      : `https://vidlink.pro/movie/${validation.sanitizedTmdbId}`;
+    const vlParams = new URLSearchParams({
+      multiLang: "true",
+      primaryColor: "dc2626",
+      lan: langOpt.iso,
+      lang: langOpt.iso,
+      audio: langOpt.code,
+    });
     return {
-      url: vidlinkUrl,
+      url: `${path}?${vlParams.toString()}`,
       validation,
     };
   }
@@ -120,10 +153,10 @@ export function buildScreenScapeEmbedUrl(options: PlayerUrlOptions): {
     params.set("e", String(validation.sanitizedEpisode || 1));
   }
 
-  // Force Hindi language unless user explicitly selected another language
-  const requestedLanguage =
-    options.language && options.language.trim() ? options.language.trim() : "hindi";
-  params.set("lan", encodeURIComponent(requestedLanguage));
+  // Strictly pass both ScreenScape lan token and ISO audio/lang hints
+  params.set("lan", langOpt.code);
+  params.set("lang", langOpt.iso);
+  params.set("audio", langOpt.iso);
 
   return {
     url: `${base}?${params.toString()}`,

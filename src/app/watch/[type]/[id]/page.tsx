@@ -30,6 +30,7 @@ function WatchPageContent() {
   const rawId = params.id as string;
   const initialSeason = parseInt(searchParams.get("s") || "1", 10);
   const initialEpisode = parseInt(searchParams.get("e") || "1", 10);
+  const initialLanguage = searchParams.get("lan") || undefined;
 
   const mediaType: MediaType = rawType === "tv" ? "tv" : "movie";
   const tmdbIdNum = parseInt(rawId, 10);
@@ -250,6 +251,7 @@ function WatchPageContent() {
             season={activeSeason}
             episode={activeEpisode}
             title={media.title}
+            initialLanguage={initialLanguage}
             isTheaterMode={isTheaterMode}
             onToggleTheaterMode={() => setIsTheaterMode(!isTheaterMode)}
           />

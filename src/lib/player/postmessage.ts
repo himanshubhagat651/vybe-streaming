@@ -198,6 +198,37 @@ export function sendProgressToEmbed(
 }
 
 /**
+ * Sends explicit audio track / language lock preference to the embed iframe.
+ */
+export function sendAudioPreferenceToEmbed(
+  targetWindow: Window,
+  targetOrigin: string,
+  languageCode: string,
+  isoCode: string
+): void {
+  const origin = (() => {
+    try {
+      return new URL(targetOrigin).origin;
+    } catch {
+      return "*";
+    }
+  })();
+
+  const messages = [
+    { type: "SCREENSCAPE_SET_AUDIO", payload: { lan: languageCode, lang: isoCode, language: languageCode } },
+    { type: "SET_AUDIO_TRACK", language: isoCode, code: languageCode },
+  ];
+
+  for (const msg of messages) {
+    try {
+      targetWindow.postMessage(msg, origin);
+    } catch {
+      // Ignore cross-origin postMessage restrictions cleanly
+    }
+  }
+}
+
+/**
  * Requests the full watch history and progress array from the embed.
  */
 export function requestWatchHistoryFromEmbed(
