@@ -22,6 +22,7 @@ import {
   SUPPORTED_LANGUAGES,
   DEFAULT_PLAYER_BASE_URL,
   VIDLINK_PLAYER_BASE_URL,
+  VIDZEE_PLAYER_BASE_URL,
   HDPLAY4U_PLAYER_BASE_URL,
   normalizeAudioLanguage,
 } from "@/lib/player/url";
@@ -234,17 +235,41 @@ export function ScreenScapePlayer({
   });
   const savedItemRef = useRef(savedItem);
   savedItemRef.current = savedItem;
+  const iframeLoadedRef = useRef(false);
   const [showSlowStreamHint, setShowSlowStreamHint] = useState(false);
 
-  // Reset loading state when the source URL changes (keep locked audio status visible if just switched)
+  // Fast loading overlay: auto-dismiss within 1800ms so player UI is interactive fast,
+  // and offer 1-click failover at 2800ms only if the iframe hasn't loaded yet.
   useEffect(() => {
+    iframeLoadedRef.current = false;
     setIsLoadingIframe(true);
     setShowSlowStreamHint(false);
+    const uncoverTimer = setTimeout(() => {
+      setIsLoadingIframe(false);
+    }, 1800);
     const slowTimer = setTimeout(() => {
-      setShowSlowStreamHint(true);
-    }, 6000);
-    return () => clearTimeout(slowTimer);
+      if (!iframeLoadedRef.current) {
+        setShowSlowStreamHint(true);
+      }
+    }, 2800);
+    return () => {
+      clearTimeout(uncoverTimer);
+      clearTimeout(slowTimer);
+    };
   }, [embedUrl, reloadKey]);
+
+  const getFastBackupServer = () => {
+    if (effectiveServer !== HDPLAY4U_PLAYER_BASE_URL && imdbId) {
+      return { url: HDPLAY4U_PLAYER_BASE_URL, label: "HDHub Fast HLS" };
+    }
+    if (effectiveServer === DEFAULT_PLAYER_BASE_URL) {
+      return { url: VIDZEE_PLAYER_BASE_URL, label: "Vidzee Fast Server" };
+    }
+    if (effectiveServer === VIDZEE_PLAYER_BASE_URL || effectiveServer === VIDLINK_PLAYER_BASE_URL) {
+      return { url: DEFAULT_PLAYER_BASE_URL, label: "ScreenScape Core" };
+    }
+    return { url: VIDZEE_PLAYER_BASE_URL, label: "Vidzee" };
+  };
 
   const dispatchAudioPreference = useCallback(() => {
     const win = iframeRef.current?.contentWindow;
@@ -264,6 +289,10 @@ export function ScreenScapePlayer({
       // Native HDPlay4u / HDHub Player postMessage bridge (programmatic HLS audio track lock)
       if (data?.type === "PLAYER_EVENT" && data?.source === "play4u" && data?.data) {
         const evName = data.data.event;
+        if (evName === "ready" || evName === "loaded" || evName === "play" || evName === "tracks") {
+          setIsLoadingIframe(false);
+          setShowSlowStreamHint(false);
+        }
         const win = iframeRef.current?.contentWindow;
         const lockedOpt = normalizeAudioLanguage(lockedLangRef.current);
 
@@ -333,6 +362,8 @@ export function ScreenScapePlayer({
         data?.type === "SCREENSCAPE_EMBED_READY" ||
         data?.type === "VIDPLUS_EMBED_READY"
       ) {
+        setIsLoadingIframe(false);
+        setShowSlowStreamHint(false);
         dispatchAudioPreference();
 
         const currentSaved = savedItemRef.current;
@@ -540,29 +571,30 @@ export function ScreenScapePlayer({
             </div>
           ) : (
             <>
-              {/* Solid Loading Overlay */}
+              {/* Fast Transient Loading Cover (max 1.8s) */}
               {isLoadingIframe && (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/95 space-y-3 p-4 text-center">
-                  <Loader2 className="w-8 h-8 text-brand-400 animate-spin" />
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/90 space-y-2.5 p-4 text-center pointer-events-none">
+                  <Loader2 className="w-7 h-7 text-brand-400 animate-spin" />
                   <p className="text-xs text-gray-300 font-mono tracking-wide">
-                    Loading {activeLangOption.shortLabel} stream...
+                    Starting {activeLangOption.shortLabel} stream...
                   </p>
-                  {showSlowStreamHint && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedServer(
-                          selectedServer === VIDLINK_PLAYER_BASE_URL
-                            ? DEFAULT_PLAYER_BASE_URL
-                            : VIDLINK_PLAYER_BASE_URL
-                        )
-                      }
-                      className="mt-1 px-3 py-1.5 rounded-full bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold transition-colors"
-                    >
-                      Taking too long? Switch to {selectedServer === VIDLINK_PLAYER_BASE_URL ? "ScreenScape" : "VidLink Fast CDN"} &rarr;
-                    </button>
-                  )}
                 </div>
+              )}
+
+              {/* Non-blocking Quick Failover Pill if external server takes > 2.8s */}
+              {showSlowStreamHint && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextSrv = getFastBackupServer();
+                    userSwitchedServerRef.current = true;
+                    setSelectedServer(nextSrv.url);
+                    setShowSlowStreamHint(false);
+                  }}
+                  className="absolute bottom-14 right-3 z-20 px-3 py-1.5 rounded-full bg-brand-600/95 hover:bg-brand-500 text-white text-[11px] font-semibold shadow-lg border border-white/15 transition-colors"
+                >
+                  Slow server? Switch to {getFastBackupServer().label} &rarr;
+                </button>
               )}
 
               {/* Stream Iframe */}
@@ -578,6 +610,7 @@ export function ScreenScapePlayer({
                 referrerPolicy="origin"
                 allow="autoplay; fullscreen; picture-in-picture; encrypted-media; accelerometer; gyroscope; clipboard-write"
                 onLoad={() => {
+                  iframeLoadedRef.current = true;
                   setIsLoadingIframe(false);
                   setShowSlowStreamHint(false);
                   dispatchAudioPreference();

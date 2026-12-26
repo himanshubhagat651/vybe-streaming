@@ -64,8 +64,8 @@ export const HDPLAY4U_PLAYER_BASE_URL = "https://hdplay4u.net";
 export const PLAYER_SERVERS = [
   { id: "hdplay4u", name: "HDHub / HDPlay4u", url: HDPLAY4U_PLAYER_BASE_URL },
   { id: "core", name: "ScreenScape Core", url: DEFAULT_PLAYER_BASE_URL },
-  { id: "vidlink", name: "VidLink Fast CDN", url: VIDLINK_PLAYER_BASE_URL },
   { id: "vidzee", name: "Vidzee Multi-Server", url: VIDZEE_PLAYER_BASE_URL },
+  { id: "vidlink", name: "VidLink Fast CDN", url: VIDLINK_PLAYER_BASE_URL },
 ];
 
 /**
@@ -164,6 +164,7 @@ export function buildScreenScapeEmbedUrl(options: PlayerUrlOptions): {
       : `https://vidlink.pro/movie/${validation.sanitizedTmdbId}`;
     const vlParams = new URLSearchParams({
       multiLang: "true",
+      autoplay: "true",
       primaryColor: "dc2626",
       lan: langOpt.iso,
       lang: langOpt.iso,
@@ -184,6 +185,7 @@ export function buildScreenScapeEmbedUrl(options: PlayerUrlOptions): {
     const vzParams = new URLSearchParams({
       lan: langOpt.iso,
       lang: langOpt.iso,
+      autoplay: "true",
     });
     return {
       url: `${path}?${vzParams.toString()}`,
