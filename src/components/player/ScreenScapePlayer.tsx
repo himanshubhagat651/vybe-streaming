@@ -297,15 +297,15 @@ export function ScreenScapePlayer({
         className="relative w-full rounded-3xl overflow-hidden bg-black border border-surface-border shadow-2xl transform-gpu [contain:layout_paint] flex flex-col"
       >
         {/* In-Player Audio Language & Server Lock Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-zinc-950 border-b border-white/10 text-xs shrink-0 z-20">
-          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-300 mr-0.5 shrink-0">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 py-2 bg-zinc-950 border-b border-white/10 text-xs shrink-0 z-20">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-300 shrink-0">
               <Globe className="w-3.5 h-3.5 text-brand-400" />
-              <span>Audio:</span>
+              <span className="hidden xs:inline">Audio:</span>
             </span>
 
-            {/* Quick 1-Tap Audio Pills */}
-            <div className="hidden sm:flex items-center gap-1">
+            {/* Quick 1-Tap Audio Pills on wide screens */}
+            <div className="hidden xl:flex items-center gap-1">
               {QUICK_AUDIO_CODES.map((code) => {
                 const opt = normalizeAudioLanguage(code);
                 const active = selectedLanguage === opt.code;
@@ -314,7 +314,7 @@ export function ScreenScapePlayer({
                     key={opt.code}
                     type="button"
                     onClick={() => handleLanguageChange(opt.code)}
-                    className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all active:scale-95 border ${
+                    className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all active:scale-95 border whitespace-nowrap ${
                       active
                         ? "bg-brand-600 text-white border-brand-500 shadow-sm"
                         : "bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border-white/10"
@@ -331,7 +331,7 @@ export function ScreenScapePlayer({
               value={selectedLanguage}
               onChange={(e) => handleLanguageChange(e.target.value)}
               aria-label="In-Player Audio Language"
-              className="h-7 px-2 rounded-md text-[11px] font-semibold bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-white focus:outline-none focus:ring-1 focus:ring-brand-500 max-w-[140px] sm:max-w-[165px]"
+              className="h-7 px-2 rounded-md text-[11px] font-semibold bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-white focus:outline-none focus:ring-1 focus:ring-brand-500 max-w-[130px] sm:max-w-[155px]"
             >
               {SUPPORTED_LANGUAGES.map((lang) => (
                 <option key={lang.code} value={lang.code} className="bg-zinc-950 text-white">
@@ -349,16 +349,14 @@ export function ScreenScapePlayer({
                   ? `Language locked to ${activeLangOption.shortLabel} across episodes & server switches`
                   : "Click to lock audio language"
               }
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide border transition-colors ${
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide border transition-colors whitespace-nowrap shrink-0 ${
                 isAudioLocked
                   ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/40"
                   : "bg-zinc-900 text-zinc-400 border-white/10"
               }`}
             >
               {isAudioLocked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-              <span className="hidden xs:inline">
-                {isAudioLocked ? `Locked: ${activeLangOption.shortLabel}` : "Unlocked"}
-              </span>
+              <span>{isAudioLocked ? `Locked: ${activeLangOption.shortLabel}` : "Unlocked"}</span>
             </button>
           </div>
 
@@ -372,7 +370,7 @@ export function ScreenScapePlayer({
                     key={`hud-${server.id}`}
                     type="button"
                     onClick={() => setSelectedServer(server.url)}
-                    className={`h-7 px-2 rounded-md text-[10px] font-semibold border transition-colors ${
+                    className={`h-7 px-2 rounded-md text-[10px] font-semibold border transition-colors whitespace-nowrap ${
                       isActive
                         ? "bg-zinc-100 text-zinc-950 border-white"
                         : "bg-zinc-900 text-zinc-300 border-white/10 hover:bg-zinc-800"
@@ -388,17 +386,21 @@ export function ScreenScapePlayer({
               type="button"
               onClick={handleToggleFullscreen}
               aria-label={isFullscreen ? "Exit Fullscreen" : "Fullscreen Player"}
-              className="h-7 w-7 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-200 flex items-center justify-center transition-colors"
+              className="h-7 w-7 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-200 flex items-center justify-center transition-colors shrink-0"
             >
               {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5" />}
             </button>
           </div>
         </div>
 
-        {/* Pure 16:9 / Theater Video Viewport */}
+        {/* Pure 16:9 / Theater / Fullscreen Video Viewport (absolute iframe guarantees 100% fill on mobile & desktop) */}
         <div
-          className={`relative w-full flex-1 min-h-0 bg-black ${
-            isTheaterMode ? "aspect-[21/9] max-h-[82vh]" : "aspect-video"
+          className={`relative w-full bg-black ${
+            isFullscreen
+              ? "flex-1 min-h-0"
+              : isTheaterMode
+              ? "aspect-[21/9] max-h-[82vh]"
+              : "aspect-video"
           }`}
         >
           {/* Input Validation Error State */}
@@ -460,7 +462,7 @@ export function ScreenScapePlayer({
                   setShowSlowStreamHint(false);
                   dispatchAudioPreference();
                 }}
-                className="w-full h-full border-0 transform-gpu"
+                className="absolute inset-0 w-full h-full border-0 transform-gpu"
               />
             </>
           )}
