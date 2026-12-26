@@ -294,44 +294,46 @@ export function ScreenScapePlayer({
       {/* Player Container with Integrated Top Audio Selector (stays inside Fullscreen & Theater!) */}
       <div
         id="screenscape-player-container"
-        className="relative w-full rounded-3xl overflow-hidden bg-black border border-surface-border shadow-2xl transform-gpu [contain:layout_paint] flex flex-col"
+        className="relative w-full rounded-3xl overflow-hidden bg-black border border-surface-border shadow-2xl flex flex-col"
       >
         {/* In-Player Audio Language & Server Lock Toolbar */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 py-2 bg-zinc-950 border-b border-white/10 text-xs shrink-0 z-20">
-          <div className="flex items-center gap-1.5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-zinc-950 border-b border-white/10 text-xs shrink-0 z-20">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-300 shrink-0">
               <Globe className="w-3.5 h-3.5 text-brand-400" />
-              <span className="hidden xs:inline">Audio:</span>
+              <span className="hidden sm:inline">Audio:</span>
             </span>
 
-            {/* Quick 1-Tap Audio Pills on wide screens */}
-            <div className="hidden xl:flex items-center gap-1">
-              {QUICK_AUDIO_CODES.map((code) => {
-                const opt = normalizeAudioLanguage(code);
-                const active = selectedLanguage === opt.code;
-                return (
-                  <button
-                    key={opt.code}
-                    type="button"
-                    onClick={() => handleLanguageChange(opt.code)}
-                    className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all active:scale-95 border whitespace-nowrap ${
-                      active
-                        ? "bg-brand-600 text-white border-brand-500 shadow-sm"
-                        : "bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border-white/10"
-                    }`}
-                  >
-                    {opt.shortLabel}
-                  </button>
-                );
-              })}
-            </div>
+            {/* Quick 1-Tap Audio Pills in wide Theater / Fullscreen modes */}
+            {(isTheaterMode || isFullscreen) && (
+              <div className="hidden md:flex items-center gap-1">
+                {QUICK_AUDIO_CODES.map((code) => {
+                  const opt = normalizeAudioLanguage(code);
+                  const active = selectedLanguage === opt.code;
+                  return (
+                    <button
+                      key={opt.code}
+                      type="button"
+                      onClick={() => handleLanguageChange(opt.code)}
+                      className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all active:scale-95 border whitespace-nowrap ${
+                        active
+                          ? "bg-brand-600 text-white border-brand-500 shadow-sm"
+                          : "bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border-white/10"
+                      }`}
+                    >
+                      {opt.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Full 13-Language Selector inside the video player */}
             <select
               value={selectedLanguage}
               onChange={(e) => handleLanguageChange(e.target.value)}
               aria-label="In-Player Audio Language"
-              className="h-7 px-2 rounded-md text-[11px] font-semibold bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-white focus:outline-none focus:ring-1 focus:ring-brand-500 max-w-[130px] sm:max-w-[155px]"
+              className="h-7 px-2 rounded-md text-[11px] font-semibold bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-white focus:outline-none focus:ring-1 focus:ring-brand-500 max-w-[140px] sm:max-w-[165px]"
             >
               {SUPPORTED_LANGUAGES.map((lang) => (
                 <option key={lang.code} value={lang.code} className="bg-zinc-950 text-white">
@@ -395,7 +397,7 @@ export function ScreenScapePlayer({
 
         {/* Pure 16:9 / Theater / Fullscreen Video Viewport (absolute iframe guarantees 100% fill on mobile & desktop) */}
         <div
-          className={`relative w-full bg-black ${
+          className={`relative w-full overflow-hidden bg-black ${
             isFullscreen
               ? "flex-1 min-h-0"
               : isTheaterMode
@@ -462,7 +464,7 @@ export function ScreenScapePlayer({
                   setShowSlowStreamHint(false);
                   dispatchAudioPreference();
                 }}
-                className="absolute inset-0 w-full h-full border-0 transform-gpu"
+                className="absolute inset-0 w-full h-full border-0 block"
               />
             </>
           )}
