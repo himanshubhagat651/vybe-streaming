@@ -131,7 +131,7 @@ export function ScreenScapePlayer({
       window.removeEventListener("storage", enforceLock);
       window.removeEventListener("focus", enforceLock);
     };
-  }, [selectedLanguage, isAudioLocked]);
+  }, [selectedLanguage, isAudioLocked, season, episode]);
 
   const activeLangOption = normalizeAudioLanguage(selectedLanguage);
 
@@ -378,7 +378,11 @@ export function ScreenScapePlayer({
                         : "bg-zinc-900 text-zinc-300 border-white/10 hover:bg-zinc-800"
                     }`}
                   >
-                    {server.id === "vidlink" ? "VidLink Multi-Audio" : "ScreenScape"}
+                    {server.id === "vidlink"
+                      ? "VidLink"
+                      : server.id === "vidzee"
+                      ? "Vidzee"
+                      : "ScreenScape"}
                   </button>
                 );
               })}
@@ -480,7 +484,7 @@ export function ScreenScapePlayer({
               Audio Lock Active ({activeLangOption.shortLabel}):
             </span>
             <span className="text-foreground-muted ml-1.5">
-              Selected language stays locked across episodes &amp; reloads. If a multi-audio file switches voice tracks mid-playback, switch to <strong className="text-foreground">VidLink Multi-Audio</strong> (&rarr; Settings &rarr; Audio) or pick a single-language server (<strong className="text-foreground">BAE / Pulsar / ALS</strong>) inside the Server menu.
+              URL &amp; session stay locked to {activeLangOption.shortLabel} across episodes. Note: ScreenScape&apos;s default <strong className="text-foreground">Sealx</strong> server often plays Track 0 (English/Japanese) on <code className="text-[10px]">.mkv</code> files — if you hear another language, click <strong className="text-foreground">Sealx</strong> inside the video &rarr; pick <strong className="text-foreground">MSBOX &rarr; Hindi 720p</strong> (or <strong className="text-foreground">FOGS / Elite</strong>), or try <strong className="text-foreground">Vidzee</strong> (&rarr; Settings &rarr; Server &rarr; Hindi).
             </span>
           </div>
         </div>

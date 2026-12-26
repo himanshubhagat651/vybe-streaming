@@ -167,6 +167,10 @@ function WatchPageContent() {
       const url = new URL(window.location.href);
       url.searchParams.set("s", String(s));
       url.searchParams.set("e", String(e));
+      if (!url.searchParams.get("lan")) {
+        const locked = localStorage.getItem("vybe_preferred_audio") || "hindi";
+        url.searchParams.set("lan", locked);
+      }
       window.history.replaceState(null, "", url.toString());
     }
     ensureSeasonLoaded(s);

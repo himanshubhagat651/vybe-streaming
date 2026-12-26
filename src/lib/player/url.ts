@@ -57,10 +57,12 @@ export const FALLBACK_PLAYER_BASE_URL =
   "https://nxsha.screenscape.me/embed";
 
 export const VIDLINK_PLAYER_BASE_URL = "https://vidlink.pro";
+export const VIDZEE_PLAYER_BASE_URL = "https://player.vidzee.wtf/embed";
 
 export const PLAYER_SERVERS = [
   { id: "core", name: "ScreenScape Core", url: DEFAULT_PLAYER_BASE_URL },
   { id: "vidlink", name: "VidLink Fast CDN", url: VIDLINK_PLAYER_BASE_URL },
+  { id: "vidzee", name: "Vidzee Multi-Server", url: VIDZEE_PLAYER_BASE_URL },
 ];
 
 /**
@@ -139,6 +141,22 @@ export function buildScreenScapeEmbedUrl(options: PlayerUrlOptions): {
     });
     return {
       url: `${path}?${vlParams.toString()}`,
+      validation,
+    };
+  }
+
+  // Vidzee multi-server fallback format (supports dedicated Hindi server in Settings -> Server)
+  if (base.includes("vidzee.wtf")) {
+    const isTv = options.type === "tv";
+    const path = isTv
+      ? `https://player.vidzee.wtf/embed/tv/${validation.sanitizedTmdbId}/${validation.sanitizedSeason || 1}/${validation.sanitizedEpisode || 1}`
+      : `https://player.vidzee.wtf/embed/movie/${validation.sanitizedTmdbId}`;
+    const vzParams = new URLSearchParams({
+      lan: langOpt.iso,
+      lang: langOpt.iso,
+    });
+    return {
+      url: `${path}?${vzParams.toString()}`,
       validation,
     };
   }
