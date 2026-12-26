@@ -199,23 +199,27 @@ export function sendProgressToEmbed(
 }
 
 /**
- * Sends a native HDPlay4u PLAYER_COMMAND to force an HLS audio track by ISO language code.
+ * Sends a native HDPlay4u PLAYER_COMMAND to force an HLS audio track by index or ISO code.
  */
 export function sendHdPlay4uAudioCommand(
   targetWindow: Window,
   isoCode: string,
-  requestId?: string
+  requestId?: string,
+  trackIndex?: number
 ): void {
   try {
-    targetWindow.postMessage(
-      {
-        type: "PLAYER_COMMAND",
-        command: "setAudio",
-        lang: isoCode,
-        ...(requestId ? { requestId } : {}),
-      },
-      "https://hdplay4u.net"
-    );
+    const payload: Record<string, unknown> = {
+      type: "PLAYER_COMMAND",
+      command: "setAudio",
+      lang: isoCode,
+    };
+    if (typeof trackIndex === "number" && trackIndex >= 0) {
+      payload.index = trackIndex;
+    }
+    if (requestId) {
+      payload.requestId = requestId;
+    }
+    targetWindow.postMessage(payload, "https://hdplay4u.net");
   } catch {
     // Ignore cross-origin postMessage restrictions cleanly
   }

@@ -13,6 +13,15 @@ const CINEMETA_BASE = "https://v3-cinemeta.strem.io";
 // Module-level warm caches shared across serverless requests
 const imdbIdCache = new Map<string, string>();
 const cinemetaMetaCache = new Map<string, { item: Partial<MediaItem>; seasons: Season[] }>();
+const hd4uAvailabilityCache = new Map<string, boolean>();
+
+const hd4uLookup = new Map<string, any>();
+for (const m of (hdplay4uCatalog.movies as any[]) || []) {
+  if (m?.tmdbId) hd4uLookup.set(`movie-${m.tmdbId}`, m);
+}
+for (const t of (hdplay4uCatalog.tv as any[]) || []) {
+  if (t?.tmdbId) hd4uLookup.set(`tv-${t.tmdbId}`, t);
+}
 
 const PRIMARY_HEADERS: Record<string, string> = {
   "User-Agent":
@@ -195,20 +204,31 @@ export class ScreenScapeProvider implements MetadataProvider {
       ? raw.cast
       : [];
 
+    const itemType: "movie" | "tv" = isTv ? "tv" : "movie";
+    const hdMatch = tmdbId > 0 ? hd4uLookup.get(`${itemType}-${tmdbId}`) : undefined;
+
+    const mergedCast = cast.length > 0 ? cast : Array.isArray(hdMatch?.cast) ? hdMatch.cast : [];
+    const mergedLangs =
+      Array.isArray(raw.languageAvailable) && raw.languageAvailable.length > 0
+        ? raw.languageAvailable
+        : Array.isArray(hdMatch?.languageAvailable)
+        ? hdMatch.languageAvailable
+        : undefined;
+
     const item: MediaItem = {
-      id: `${isTv ? "tv" : "movie"}-${tmdbId || title.toLowerCase().replace(/\W+/g, "-")}`,
+      id: `${itemType}-${tmdbId || title.toLowerCase().replace(/\W+/g, "-")}`,
       tmdbId,
-      imdbId: raw.imdbId,
-      type: isTv ? "tv" : "movie",
+      imdbId: raw.imdbId || hdMatch?.imdbId,
+      type: itemType,
       title,
-      tagline: raw.tagline || undefined,
-      overview: raw.overview || "No overview available.",
-      posterUrl,
-      backdropUrl,
-      rating: Number(raw.rating ?? raw.vote_average) || 0,
-      voteCount: Number(raw.voteCount ?? raw.vote_count) || 0,
-      releaseYear,
-      releaseDate,
+      tagline: raw.tagline || hdMatch?.tagline || undefined,
+      overview: raw.overview || hdMatch?.overview || "No overview available.",
+      posterUrl: posterUrl || hdMatch?.posterUrl || null,
+      backdropUrl: backdropUrl || hdMatch?.backdropUrl || null,
+      rating: Number(raw.rating ?? raw.vote_average ?? hdMatch?.rating) || 0,
+      voteCount: Number(raw.voteCount ?? raw.vote_count ?? hdMatch?.voteCount) || 0,
+      releaseYear: releaseYear || hdMatch?.releaseYear,
+      releaseDate: releaseDate || hdMatch?.releaseDate,
       runtime:
         raw.runtime && typeof raw.runtime === "string"
           ? raw.runtime
@@ -216,17 +236,21 @@ export class ScreenScapeProvider implements MetadataProvider {
           ? `${raw.runtime}m`
           : raw.episode_run_time?.[0]
           ? `${raw.episode_run_time[0]}m`
-          : undefined,
-      quality: raw.quality || "4K",
-      genres,
-      cast,
-      director: raw.director || undefined,
-      origin: raw.origin || undefined,
-      platforms: Array.isArray(raw.platforms) ? raw.platforms : undefined,
-      trailerKey: raw.trailerKey || undefined,
-      inHdPlay4u: Boolean(raw.inHdPlay4u),
+          : hdMatch?.runtime,
+      quality: raw.quality || hdMatch?.quality || "4K",
+      genres: genres.length > 0 ? genres : hdMatch?.genres || [],
+      cast: mergedCast,
+      director: raw.director || hdMatch?.director || undefined,
+      origin: raw.origin || hdMatch?.origin || undefined,
+      platforms: Array.isArray(raw.platforms)
+        ? raw.platforms
+        : Array.isArray(hdMatch?.platforms)
+        ? hdMatch.platforms
+        : undefined,
+      trailerKey: raw.trailerKey || hdMatch?.trailerKey || undefined,
+      inHdPlay4u: Boolean(raw.inHdPlay4u || hdMatch?.inHdPlay4u),
       seasons: seasons.length > 0 ? seasons : undefined,
-      languageAvailable: Array.isArray(raw.languageAvailable) ? raw.languageAvailable : undefined,
+      languageAvailable: mergedLangs,
       featured: raw.featured ?? true,
     };
 
@@ -251,9 +275,38 @@ export class ScreenScapeProvider implements MetadataProvider {
     return combined;
   }
 
+  private async checkHdPlay4uAvailable(
+    imdbId: string | undefined,
+    mediaType: "movie" | "tv"
+  ): Promise<boolean> {
+    const clean = (imdbId || "").trim().toLowerCase();
+    if (!clean || !/^tt\d+$/.test(clean)) return false;
+    const key = `${mediaType}-${clean}`;
+    const cached = hd4uAvailabilityCache.get(key);
+    if (cached !== undefined) return cached;
+
+    try {
+      const targetUrl =
+        mediaType === "tv"
+          ? `https://hdplay4u.net/series/${clean}/s-01/ep-01`
+          : `https://hdplay4u.net/${clean}`;
+      const res = await fetch(targetUrl, {
+        method: "HEAD",
+        signal: AbortSignal.timeout(1500),
+      });
+      const ok = res.ok;
+      hd4uAvailabilityCache.set(key, ok);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
   private getLocalCatalogPool(): MediaItem[] {
     const snap = screenscapeSnapshot as any;
     const rawLists: Array<[any[], "movie" | "tv" | undefined]> = [
+      [(hdplay4uCatalog.movies as any[]) || [], "movie"],
+      [(hdplay4uCatalog.tv as any[]) || [], "tv"],
       [snap.trendingMovies || [], "movie"],
       [snap.trendingTv || [], "tv"],
       [snap.popularMovies || [], "movie"],
@@ -268,8 +321,6 @@ export class ScreenScapeProvider implements MetadataProvider {
       [snap.taMovies || [], "movie"],
       [snap.hiTv || [], "tv"],
       [snap.enMovies || [], "movie"],
-      [(hdplay4uCatalog.movies as any[]) || [], "movie"],
-      [(hdplay4uCatalog.tv as any[]) || [], "tv"],
       [(screenscapeIndianCatalog.movies as any[]) || [], "movie"],
       [(screenscapeIndianCatalog.tv as any[]) || [], "tv"],
     ];
@@ -1048,6 +1099,17 @@ export class ScreenScapeProvider implements MetadataProvider {
                 : localMatch.languageAvailable,
           };
         }
+        if (!baseItem.inHdPlay4u) {
+          const checkImdb =
+            baseItem.imdbId ||
+            (Number.isFinite(numericId) && numericId > 0
+              ? await this.resolveImdbId(numericId, "tv", baseItem.title)
+              : null);
+          if (checkImdb) {
+            baseItem.imdbId = checkImdb;
+            baseItem.inHdPlay4u = await this.checkHdPlay4uAvailable(checkImdb, "tv");
+          }
+        }
         if (numericId > 0) this.cache.set(cacheKey, baseItem);
         return baseItem;
       }
@@ -1067,9 +1129,31 @@ export class ScreenScapeProvider implements MetadataProvider {
       };
     }
 
-    // Movie details lookup
-    if (localMatch) return localMatch;
-    if (demo) return demo;
+    // Movie details lookup (enrich any live or snapshot hit with HDPlay4u availability)
+    const enrichMovieHd4u = async (movieItem: MediaItem): Promise<MediaItem> => {
+      if (movieItem.inHdPlay4u && movieItem.imdbId) {
+        if (numericId > 0) this.cache.set(cacheKey, movieItem);
+        return movieItem;
+      }
+      const imdbId =
+        movieItem.imdbId ||
+        (Number.isFinite(numericId) && numericId > 0
+          ? await this.resolveImdbId(numericId, "movie", movieItem.title)
+          : null);
+      if (imdbId) {
+        movieItem = {
+          ...movieItem,
+          imdbId,
+          inHdPlay4u:
+            movieItem.inHdPlay4u || (await this.checkHdPlay4uAvailable(imdbId, "movie")),
+        };
+      }
+      if (numericId > 0) this.cache.set(cacheKey, movieItem);
+      return movieItem;
+    };
+
+    if (localMatch) return enrichMovieHd4u(localMatch);
+    if (demo) return enrichMovieHd4u(demo);
 
     const [trendData, popData, nowData] = await Promise.all([
       this.fetchScreenScapeJson(`${SCREENSCAPE_BASE_API}/movies/trending`),
@@ -1078,7 +1162,7 @@ export class ScreenScapeProvider implements MetadataProvider {
     ]);
     for (const ds of [trendData, popData, nowData]) {
       const found = (ds?.results || []).find((r: any) => String(r.id) === String(id));
-      if (found) return this.mapScreenScapeItem(found, "movie");
+      if (found) return enrichMovieHd4u(this.mapScreenScapeItem(found, "movie"));
     }
 
     if (Number.isFinite(numericId) && numericId > 0) {
@@ -1102,6 +1186,7 @@ export class ScreenScapeProvider implements MetadataProvider {
             quality: "4K",
             genres: cm.item.genres || ["Cinema"],
             cast: cm.item.cast || [],
+            inHdPlay4u: await this.checkHdPlay4uAvailable(imdbId, "movie"),
             featured: false,
           };
           this.cache.set(cacheKey, item);

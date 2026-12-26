@@ -82,7 +82,8 @@ export function ScreenScapePlayer({
       const saved = localStorage.getItem("vybe_preferred_audio");
       if (saved) return normalizeAudioLanguage(saved).code;
     }
-    return normalizeAudioLanguage(user?.preferredLanguage || "hindi").code;
+    // Always default to Hindi across the platform unless user explicitly picks another language
+    return "hindi";
   });
   const [isAudioLocked, setIsAudioLocked] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
@@ -111,19 +112,18 @@ export function ScreenScapePlayer({
   // postMessage Bridge State
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
   const [isTorrentModalOpen, setIsTorrentModalOpen] = useState<boolean>(false);
+  const hd4uTracksRef = useRef<any[]>([]);
 
-  // Only inherit profile language on first load if user has never picked an explicit local/URL lock
+  // Persist initial default Hindi audio preference so clicking episodes/links never drops lock
   useEffect(() => {
-    if (initialLanguage) return;
-    if (typeof window !== "undefined" && localStorage.getItem("vybe_preferred_audio")) {
-      return;
+    if (typeof window === "undefined") return;
+    if (!localStorage.getItem("vybe_preferred_audio")) {
+      localStorage.setItem("vybe_preferred_audio", lockedLangRef.current);
     }
-    if (user?.preferredLanguage) {
-      const opt = normalizeAudioLanguage(user.preferredLanguage);
-      setSelectedLanguage(opt.code);
-      lockedLangRef.current = opt.code;
+    if (localStorage.getItem("vybe_audio_locked") === null) {
+      localStorage.setItem("vybe_audio_locked", "1");
     }
-  }, [user?.preferredLanguage, initialLanguage]);
+  }, []);
 
   // Keep locked language invariant across storage/focus events so external state cannot revert it mid-watch
   useEffect(() => {
@@ -164,7 +164,22 @@ export function ScreenScapePlayer({
       window.history.replaceState(null, "", url.toString());
     }
     if (selectedServer === HDPLAY4U_PLAYER_BASE_URL && iframeRef.current?.contentWindow) {
-      sendHdPlay4uAudioCommand(iframeRef.current.contentWindow, opt.iso, `vybe-switch-${Date.now()}`);
+      const matched = hd4uTracksRef.current.find((t: any) => {
+        const l = String(t?.lang || "").toLowerCase();
+        const n = String(t?.name || "").toLowerCase();
+        return (
+          l === opt.iso ||
+          l.startsWith(opt.iso) ||
+          n.includes(opt.shortLabel.toLowerCase()) ||
+          (opt.iso === "hi" && (l === "hin" || n.includes("hindi") || n.includes("हिन्दी")))
+        );
+      });
+      sendHdPlay4uAudioCommand(
+        iframeRef.current.contentWindow,
+        opt.iso,
+        `vybe-switch-${Date.now()}`,
+        typeof matched?.index === "number" ? matched.index : undefined
+      );
     } else {
       setReloadKey((prev) => prev + 1);
     }
@@ -252,25 +267,60 @@ export function ScreenScapePlayer({
         const win = iframeRef.current?.contentWindow;
         const lockedOpt = normalizeAudioLanguage(lockedLangRef.current);
 
+        const matchTrackIndex = (tracks: any[]): number | undefined => {
+          const found = tracks.find((t: any) => {
+            const l = String(t?.lang || "").trim().toLowerCase();
+            const n = String(t?.name || "").trim().toLowerCase();
+            return (
+              l === lockedOpt.iso ||
+              l.startsWith(lockedOpt.iso) ||
+              n.includes(lockedOpt.shortLabel.toLowerCase()) ||
+              (lockedOpt.iso === "hi" &&
+                (l === "hin" || l === "urd" || n.includes("hindi") || n.includes("हिन्दी") || n.includes("urdu")))
+            );
+          });
+          return typeof found?.index === "number" ? found.index : undefined;
+        };
+
+        if (Array.isArray(data.data.audio)) {
+          hd4uTracksRef.current = data.data.audio;
+        }
+
         if (
           win &&
           isAudioLocked &&
-          (evName === "ready" || evName === "loaded" || evName === "tracks" || evName === "sourcechange")
+          (evName === "ready" ||
+            evName === "loaded" ||
+            evName === "tracks" ||
+            evName === "play" ||
+            evName === "qualitychange" ||
+            evName === "sourcechange")
         ) {
-          sendHdPlay4uAudioCommand(win, lockedOpt.iso, `vybe-${evName}-${Date.now()}`);
+          const idx = matchTrackIndex(hd4uTracksRef.current);
+          sendHdPlay4uAudioCommand(win, lockedOpt.iso, `vybe-${evName}-${Date.now()}`, idx);
+
           if (evName === "tracks" && Array.isArray(data.data.audio)) {
-            const hasTrack = data.data.audio.some(
-              (t: any) => String(t?.lang || "").toLowerCase().startsWith(lockedOpt.iso)
-            );
-            if (hasTrack) {
+            if (idx !== undefined) {
               setSyncStatus(`HDPlay4u Audio Locked: ${lockedOpt.shortLabel}`);
+            } else if (data.data.audio.length > 0) {
+              const avail = data.data.audio.map((t: any) => t.name || t.lang).filter(Boolean).join(", ");
+              setSyncStatus(
+                `This source only has [${avail || "Original"}]. Switch to Vidzee or ScreenScape (MSBOX) if ${lockedOpt.shortLabel} isn't listed.`
+              );
             }
           }
         } else if (evName === "audiochange" && isAudioLocked) {
           const activeIso = String(data.data.audio || "").toLowerCase();
-          if (activeIso && !activeIso.startsWith(lockedOpt.iso) && win) {
-            sendHdPlay4uAudioCommand(win, lockedOpt.iso, `vybe-reassert-${Date.now()}`);
-          } else {
+          const activeName = String(data.data.name || "").toLowerCase();
+          const matchesTarget =
+            activeIso.startsWith(lockedOpt.iso) ||
+            activeName.includes(lockedOpt.shortLabel.toLowerCase()) ||
+            (lockedOpt.iso === "hi" && (activeIso === "hin" || activeName.includes("hindi")));
+
+          const idx = matchTrackIndex(hd4uTracksRef.current);
+          if (!matchesTarget && win && idx !== undefined) {
+            sendHdPlay4uAudioCommand(win, lockedOpt.iso, `vybe-reassert-${Date.now()}`, idx);
+          } else if (matchesTarget) {
             setSyncStatus(
               `HDPlay4u Audio Locked: ${data.data.name || lockedOpt.shortLabel}`
             );
