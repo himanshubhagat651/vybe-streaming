@@ -102,6 +102,11 @@ export function ScreenScapePlayer({
   const [isLoadingIframe, setIsLoadingIframe] = useState<boolean>(true);
   const [reloadKey, setReloadKey] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [isCssFullscreen, setIsCssFullscreen] = useState<boolean>(false);
+  const isCssFullscreenRef = useRef<boolean>(false);
+  useEffect(() => {
+    isCssFullscreenRef.current = isCssFullscreen;
+  }, [isCssFullscreen]);
 
   // Auto-upgrade to HDHub / HDPlay4u player once details resolve for titles indexed there
   useEffect(() => {
@@ -398,29 +403,154 @@ export function ScreenScapePlayer({
     };
   }, [numericTmdbId, numericSeason, numericEpisode, selectedServer, isAudioLocked, dispatchAudioPreference]);
 
-  // Fullscreen change listener
+  // Cross-browser fullscreen helpers (Desktop, Safari/WebKit, Mobile & CSS viewport fallback)
+  const getFullscreenElement = () => {
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      mozFullScreenElement?: Element | null;
+      msFullscreenElement?: Element | null;
+    };
+    return (
+      doc.fullscreenElement ||
+      doc.webkitFullscreenElement ||
+      doc.mozFullScreenElement ||
+      doc.msFullscreenElement ||
+      null
+    );
+  };
+
+  // Fullscreen change listener (standard + WebKit/Mozilla/MS vendor events)
   useEffect(() => {
     const handleFullscreenChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+      const nativeFs = Boolean(getFullscreenElement());
+      if (nativeFs) {
+        setIsCssFullscreen(false);
+        setIsFullscreen(true);
+      } else if (!isCssFullscreenRef.current) {
+        setIsFullscreen(false);
+      }
     };
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-    return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
+    const events = [
+      "fullscreenchange",
+      "webkitfullscreenchange",
+      "mozfullscreenchange",
+      "MSFullscreenChange",
+    ] as const;
+    events.forEach((evt) => document.addEventListener(evt, handleFullscreenChange));
+    return () => {
+      events.forEach((evt) => document.removeEventListener(evt, handleFullscreenChange));
+    };
   }, []);
 
+  // Lock page scroll & handle Escape key while CSS viewport fullscreen fallback is active
+  useEffect(() => {
+    if (!isCssFullscreen) return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsCssFullscreen(false);
+        setIsFullscreen(false);
+      }
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      window.removeEventListener("keydown", handleEsc);
+    };
+  }, [isCssFullscreen]);
+
+  // Ensure vendor fullscreen attributes exist on the raw iframe DOM node for WebKit/mobile browsers
+  useEffect(() => {
+    const el = iframeRef.current;
+    if (!el) return;
+    el.setAttribute("allowfullscreen", "true");
+    el.setAttribute("webkitallowfullscreen", "true");
+    el.setAttribute("mozallowfullscreen", "true");
+  }, [embedUrl, reloadKey]);
+
   const handleToggleFullscreen = () => {
-    const container = document.getElementById("screenscape-player-container");
+    const container = document.getElementById("screenscape-player-container") as
+      | (HTMLElement & {
+          webkitRequestFullscreen?: () => Promise<void> | void;
+          mozRequestFullScreen?: () => Promise<void> | void;
+          msRequestFullscreen?: () => Promise<void> | void;
+        })
+      | null;
     if (!container) return;
 
-    if (!document.fullscreenElement) {
-      container
-        .requestFullscreen()
-        .then(() => setIsFullscreen(true))
-        .catch(() => {});
+    const activateCssFullscreen = () => {
+      setIsCssFullscreen(true);
+      setIsFullscreen(true);
+    };
+
+    if (isCssFullscreenRef.current) {
+      setIsCssFullscreen(false);
+      setIsFullscreen(false);
+      return;
+    }
+
+    const doc = document as Document & {
+      webkitExitFullscreen?: () => Promise<void> | void;
+      mozCancelFullScreen?: () => Promise<void> | void;
+      msExitFullscreen?: () => Promise<void> | void;
+    };
+
+    if (!getFullscreenElement()) {
+      const requestFs =
+        container.requestFullscreen ||
+        container.webkitRequestFullscreen ||
+        container.mozRequestFullScreen ||
+        container.msRequestFullscreen;
+
+      if (typeof requestFs !== "function") {
+        activateCssFullscreen();
+        return;
+      }
+
+      try {
+        Promise.resolve(requestFs.call(container))
+          .then(() => {
+            // Safari/WebViews sometimes resolve/return undefined without actually entering native fullscreen
+            window.setTimeout(() => {
+              if (!getFullscreenElement()) {
+                activateCssFullscreen();
+              } else {
+                setIsCssFullscreen(false);
+                setIsFullscreen(true);
+              }
+            }, 120);
+          })
+          .catch(() => {
+            activateCssFullscreen();
+          });
+      } catch {
+        activateCssFullscreen();
+      }
     } else {
-      document
-        .exitFullscreen()
-        .then(() => setIsFullscreen(false))
-        .catch(() => {});
+      const exitFs =
+        doc.exitFullscreen ||
+        doc.webkitExitFullscreen ||
+        doc.mozCancelFullScreen ||
+        doc.msExitFullscreen;
+      try {
+        Promise.resolve(exitFs?.call(doc))
+          .then(() => {
+            setIsCssFullscreen(false);
+            setIsFullscreen(false);
+          })
+          .catch(() => {
+            setIsCssFullscreen(false);
+            setIsFullscreen(false);
+          });
+      } catch {
+        setIsCssFullscreen(false);
+        setIsFullscreen(false);
+      }
     }
   };
 
@@ -434,7 +564,13 @@ export function ScreenScapePlayer({
       {/* Player Container with Integrated Top Audio Selector (stays inside Fullscreen & Theater!) */}
       <div
         id="screenscape-player-container"
-        className="relative w-full rounded-3xl overflow-hidden bg-black border border-surface-border shadow-2xl flex flex-col"
+        className={
+          isCssFullscreen
+            ? "fixed inset-0 z-[9999] w-screen h-[100dvh] rounded-none overflow-hidden bg-black flex flex-col"
+            : isFullscreen
+            ? "relative w-full h-full rounded-none overflow-hidden bg-black flex flex-col"
+            : "relative w-full rounded-3xl overflow-hidden bg-black border border-surface-border shadow-2xl flex flex-col"
+        }
       >
         {/* In-Player Audio Language & Server Lock Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-zinc-950 border-b border-white/10 text-xs shrink-0 z-20">
@@ -608,7 +744,7 @@ export function ScreenScapePlayer({
                 frameBorder="0"
                 allowFullScreen
                 referrerPolicy="origin"
-                allow="autoplay; fullscreen; picture-in-picture; encrypted-media; accelerometer; gyroscope; clipboard-write"
+                allow="autoplay *; fullscreen *; picture-in-picture *; encrypted-media *; accelerometer *; gyroscope *; clipboard-write *"
                 onLoad={() => {
                   iframeLoadedRef.current = true;
                   setIsLoadingIframe(false);
