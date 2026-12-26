@@ -27,6 +27,8 @@ export interface HomeInitialData {
   indianSeriesList: MediaItem[];
   hdplay4uMovies: MediaItem[];
   hdplay4uSeries: MediaItem[];
+  hdplay4uOtt: MediaItem[];
+  hdplay4uSpecials: MediaItem[];
   initialRegionalItems: MediaItem[];
   genres: Genre[];
 }
@@ -48,6 +50,8 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
   const [indianSeriesList, setIndianSeriesList] = useState<MediaItem[]>(initialData.indianSeriesList);
   const hdplay4uMovies = initialData.hdplay4uMovies || [];
   const hdplay4uSeries = initialData.hdplay4uSeries || [];
+  const hdplay4uOtt = initialData.hdplay4uOtt || [];
+  const hdplay4uSpecials = initialData.hdplay4uSpecials || [];
   const [trendingAll, setTrendingAll] = useState<MediaItem[]>(initialData.trendingAll);
   const [activeGenre, setActiveGenre] = useState("all");
   const [activeGenreItems, setActiveGenreItems] = useState<MediaItem[]>([]);
@@ -538,6 +542,30 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
             subtitle="Binge-worthy OTT & Hindi series collection"
             items={hdplay4uSeries}
             viewAllHref="/browse?type=tv&sort=hdplay4u"
+            onOpenInfo={(item) => setSelectedMedia(item)}
+          />
+        </ScrollReveal>
+      )}
+
+      {/* HDPlay4u OTT Originals (Netflix, Prime, JioHotstar, ZEE5, SonyLIV) */}
+      {hdplay4uOtt.length > 0 && (
+        <ScrollReveal>
+          <MediaRow
+            title="OTT Originals (Netflix • Prime • JioHotstar • ZEE5)"
+            items={hdplay4uOtt}
+            viewAllHref="/browse?sort=hdplay4u&tag=ott"
+            onOpenInfo={(item) => setSelectedMedia(item)}
+          />
+        </ScrollReveal>
+      )}
+
+      {/* Animation, Documentaries, Reality, Kids & Family Specials */}
+      {hdplay4uSpecials.length > 0 && (
+        <ScrollReveal>
+          <MediaRow
+            title="Documentaries, Animation, Kids & Specials"
+            items={hdplay4uSpecials}
+            viewAllHref="/browse?sort=hdplay4u&tag=specials"
             onOpenInfo={(item) => setSelectedMedia(item)}
           />
         </ScrollReveal>

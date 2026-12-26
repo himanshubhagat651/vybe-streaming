@@ -82,11 +82,11 @@ function MediaCardComponent({ media, onOpenInfo, priority = false }: MediaCardPr
   );
 
   return (
-    <div className="group relative flex flex-col select-none card-contain md:hover:-translate-y-1 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]">
+    <div className="group relative flex flex-col select-none card-contain md:hover:-translate-y-1 transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]">
       {/* Poster Artwork */}
       <Link
         href={watchUrl}
-        className="relative aspect-poster w-full rounded-lg overflow-hidden bg-surface border border-surface-border group-hover:border-white/25 transition-all duration-200 active:scale-[0.97] block shadow-sm group-hover:shadow-xl"
+        className="relative aspect-poster w-full rounded-lg overflow-hidden bg-surface border border-surface-border group-hover:border-white/25 transition-colors duration-150 active:scale-[0.97] block shadow-sm"
       >
         <SmartImage
           posterUrl={media.posterUrl}

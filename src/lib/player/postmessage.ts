@@ -7,6 +7,7 @@
 export const PERMITTED_EMBED_ORIGINS: readonly string[] = [
   "https://web.screenscape.fun",
   "https://vidlink.pro",
+  "https://hdplay4u.net",
 ];
 
 export function isPermittedOrigin(origin: string): boolean {
@@ -198,6 +199,29 @@ export function sendProgressToEmbed(
 }
 
 /**
+ * Sends a native HDPlay4u PLAYER_COMMAND to force an HLS audio track by ISO language code.
+ */
+export function sendHdPlay4uAudioCommand(
+  targetWindow: Window,
+  isoCode: string,
+  requestId?: string
+): void {
+  try {
+    targetWindow.postMessage(
+      {
+        type: "PLAYER_COMMAND",
+        command: "setAudio",
+        lang: isoCode,
+        ...(requestId ? { requestId } : {}),
+      },
+      "https://hdplay4u.net"
+    );
+  } catch {
+    // Ignore cross-origin postMessage restrictions cleanly
+  }
+}
+
+/**
  * Sends explicit audio track / language lock preference to the embed iframe.
  */
 export function sendAudioPreferenceToEmbed(
@@ -206,6 +230,11 @@ export function sendAudioPreferenceToEmbed(
   languageCode: string,
   isoCode: string
 ): void {
+  if (targetOrigin.includes("hdplay4u.net")) {
+    sendHdPlay4uAudioCommand(targetWindow, isoCode, `vybe-audio-${Date.now()}`);
+    return;
+  }
+
   const origin = (() => {
     try {
       return new URL(targetOrigin).origin;

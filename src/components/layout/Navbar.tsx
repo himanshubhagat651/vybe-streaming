@@ -168,12 +168,20 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
   }, []);
 
   useEffect(() => {
+    let rafId: number | null = null;
     const handleScroll = () => {
-      const next = window.scrollY > 20;
-      setIsScrolled((prev) => (prev === next ? prev : next));
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        const next = window.scrollY > 20;
+        setIsScrolled((prev) => (prev === next ? prev : next));
+      });
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   // Debounced search for live autocomplete with race-condition cancellation

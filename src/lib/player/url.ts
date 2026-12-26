@@ -2,6 +2,7 @@ import { MediaType, SupportedLanguage } from "../types";
 
 export interface PlayerUrlOptions {
   tmdbId: number | string;
+  imdbId?: string;
   type: MediaType;
   season?: number | string;
   episode?: number | string;
@@ -58,8 +59,10 @@ export const FALLBACK_PLAYER_BASE_URL =
 
 export const VIDLINK_PLAYER_BASE_URL = "https://vidlink.pro";
 export const VIDZEE_PLAYER_BASE_URL = "https://player.vidzee.wtf/embed";
+export const HDPLAY4U_PLAYER_BASE_URL = "https://hdplay4u.net";
 
 export const PLAYER_SERVERS = [
+  { id: "hdplay4u", name: "HDHub / HDPlay4u", url: HDPLAY4U_PLAYER_BASE_URL },
   { id: "core", name: "ScreenScape Core", url: DEFAULT_PLAYER_BASE_URL },
   { id: "vidlink", name: "VidLink Fast CDN", url: VIDLINK_PLAYER_BASE_URL },
   { id: "vidzee", name: "Vidzee Multi-Server", url: VIDZEE_PLAYER_BASE_URL },
@@ -125,6 +128,33 @@ export function buildScreenScapeEmbedUrl(options: PlayerUrlOptions): {
 
   const base = options.baseUrl || DEFAULT_PLAYER_BASE_URL;
   const langOpt = normalizeAudioLanguage(options.language);
+
+  // HDPlay4u / HDHub HLS Multi-Audio Embed (supports programmatic setAudio lock via PLAYER_COMMAND)
+  if (base.includes("hdplay4u.net")) {
+    const cleanImdb = (options.imdbId || "").trim();
+    const normalizedImdb =
+      cleanImdb && /^tt\d+$/i.test(cleanImdb)
+        ? cleanImdb.toLowerCase()
+        : cleanImdb && /^\d+$/.test(cleanImdb)
+        ? `tt${cleanImdb}`
+        : "";
+
+    if (normalizedImdb) {
+      if (options.type === "tv") {
+        const sPad = String(validation.sanitizedSeason || 1).padStart(2, "0");
+        const ePad = String(validation.sanitizedEpisode || 1).padStart(2, "0");
+        return {
+          url: `https://hdplay4u.net/series/${normalizedImdb}/s-${sPad}/ep-${ePad}`,
+          validation,
+        };
+      }
+      return {
+        url: `https://hdplay4u.net/${normalizedImdb}`,
+        validation,
+      };
+    }
+    // Fall back cleanly to ScreenScape when IMDb ID is unavailable
+  }
 
   // VidLink multi-server fallback format with language preference & Crimson accent
   if (base.includes("vidlink.pro")) {

@@ -9,10 +9,11 @@ export async function GET(request: NextRequest) {
     const type = (searchParams.get("type") as "movie" | "tv" | "all") || "movie";
     const page = parseInt(searchParams.get("page") || "1", 10);
     const source = searchParams.get("source");
+    const tag = searchParams.get("tag") || undefined;
 
     const provider = getMetadataProvider();
     if (source === "hdplay4u" && provider.getHdPlay4uCatalog) {
-      const result = provider.getHdPlay4uCatalog(type, page, 24);
+      const result = provider.getHdPlay4uCatalog(type, page, 24, tag);
       return NextResponse.json(result, {
         headers: {
           "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=86400",

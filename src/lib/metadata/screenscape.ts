@@ -222,7 +222,9 @@ export class ScreenScapeProvider implements MetadataProvider {
       cast,
       director: raw.director || undefined,
       origin: raw.origin || undefined,
+      platforms: Array.isArray(raw.platforms) ? raw.platforms : undefined,
       trailerKey: raw.trailerKey || undefined,
+      inHdPlay4u: Boolean(raw.inHdPlay4u),
       seasons: seasons.length > 0 ? seasons : undefined,
       languageAvailable: Array.isArray(raw.languageAvailable) ? raw.languageAvailable : undefined,
       featured: raw.featured ?? true,
@@ -1037,7 +1039,9 @@ export class ScreenScapeProvider implements MetadataProvider {
             cast: baseItem.cast?.length ? baseItem.cast : localMatch.cast || [],
             director: baseItem.director || localMatch.director,
             origin: baseItem.origin || localMatch.origin,
+            platforms: baseItem.platforms?.length ? baseItem.platforms : localMatch.platforms,
             trailerKey: baseItem.trailerKey || localMatch.trailerKey,
+            inHdPlay4u: Boolean(baseItem.inHdPlay4u || localMatch.inHdPlay4u),
             languageAvailable:
               baseItem.languageAvailable?.length
                 ? baseItem.languageAvailable
@@ -1451,7 +1455,8 @@ export class ScreenScapeProvider implements MetadataProvider {
   public getHdPlay4uCatalog(
     mediaType: "all" | "movie" | "tv" = "all",
     page: number = 1,
-    pageSize: number = 24
+    pageSize: number = 24,
+    tag?: string
   ): PaginatedResult<MediaItem> {
     const movies = ((hdplay4uCatalog.movies as any[]) || []).map((r: any) =>
       this.mapScreenScapeItem(r, "movie")
@@ -1460,12 +1465,32 @@ export class ScreenScapeProvider implements MetadataProvider {
       this.mapScreenScapeItem(r, "tv")
     );
 
-    const pool =
+    let pool =
       mediaType === "movie"
         ? movies
         : mediaType === "tv"
         ? tv
         : this.interleaveUnique([movies, tv]);
+
+    const t = (tag || "").trim().toLowerCase();
+    if (t && t !== "all") {
+      const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      if (t === "ott") {
+        pool = pool.filter((m) => (m.platforms?.length ?? 0) > 0);
+      } else if (t === "specials") {
+        const specialGenres = new Set(["animation", "documentary", "reality", "talk", "kids", "music", "family"]);
+        pool = pool.filter((m) =>
+          m.genres.some((g) => specialGenres.has(g.toLowerCase()))
+        );
+      } else {
+        pool = pool.filter(
+          (m) =>
+            (m.platforms || []).some((p) => norm(p) === t) ||
+            m.genres.some((g) => norm(g) === t) ||
+            norm(m.origin || "") === t
+        );
+      }
+    }
 
     const safePage = Math.max(1, page);
     const start = (safePage - 1) * pageSize;

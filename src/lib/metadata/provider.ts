@@ -19,7 +19,8 @@ export interface MetadataProvider {
   getHdPlay4uCatalog?(
     mediaType?: "all" | "movie" | "tv",
     page?: number,
-    pageSize?: number
+    pageSize?: number,
+    tag?: string
   ): PaginatedResult<MediaItem>;
 
   search(

@@ -251,6 +251,8 @@ function WatchPageContent() {
         >
           <ScreenScapePlayer
             tmdbId={actualTmdbId}
+            imdbId={media.imdbId}
+            preferHdPlay4u={Boolean(media.inHdPlay4u && media.imdbId)}
             type={mediaType}
             season={activeSeason}
             episode={activeEpisode}

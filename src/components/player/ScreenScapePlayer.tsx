@@ -22,11 +22,13 @@ import {
   SUPPORTED_LANGUAGES,
   DEFAULT_PLAYER_BASE_URL,
   VIDLINK_PLAYER_BASE_URL,
+  HDPLAY4U_PLAYER_BASE_URL,
   normalizeAudioLanguage,
 } from "@/lib/player/url";
 import {
   isPermittedOrigin,
   sendAudioPreferenceToEmbed,
+  sendHdPlay4uAudioCommand,
   sendProgressToEmbed,
 } from "@/lib/player/postmessage";
 import { Button } from "@/components/ui/Button";
@@ -35,6 +37,8 @@ import { useUserData } from "@/context/UserDataContext";
 
 interface ScreenScapePlayerProps {
   tmdbId: number | string;
+  imdbId?: string;
+  preferHdPlay4u?: boolean;
   type: MediaType;
   season?: number | string;
   episode?: number | string;
@@ -55,6 +59,8 @@ const QUICK_AUDIO_CODES: readonly SupportedLanguage[] = [
 
 export function ScreenScapePlayer({
   tmdbId,
+  imdbId,
+  preferHdPlay4u = false,
   type,
   season = 1,
   episode = 1,
@@ -87,10 +93,20 @@ export function ScreenScapePlayer({
   const lockedLangRef = useRef<SupportedLanguage>(selectedLanguage);
   lockedLangRef.current = selectedLanguage;
 
-  const [selectedServer, setSelectedServer] = useState<string>(DEFAULT_PLAYER_BASE_URL);
+  const [selectedServer, setSelectedServer] = useState<string>(() =>
+    preferHdPlay4u && imdbId ? HDPLAY4U_PLAYER_BASE_URL : DEFAULT_PLAYER_BASE_URL
+  );
+  const userSwitchedServerRef = useRef(false);
   const [isLoadingIframe, setIsLoadingIframe] = useState<boolean>(true);
   const [reloadKey, setReloadKey] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+
+  // Auto-upgrade to HDHub / HDPlay4u player once details resolve for titles indexed there
+  useEffect(() => {
+    if (!userSwitchedServerRef.current && preferHdPlay4u && imdbId) {
+      setSelectedServer(HDPLAY4U_PLAYER_BASE_URL);
+    }
+  }, [preferHdPlay4u, imdbId]);
 
   // postMessage Bridge State
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
@@ -147,7 +163,11 @@ export function ScreenScapePlayer({
       url.searchParams.set("lan", opt.code);
       window.history.replaceState(null, "", url.toString());
     }
-    setReloadKey((prev) => prev + 1);
+    if (selectedServer === HDPLAY4U_PLAYER_BASE_URL && iframeRef.current?.contentWindow) {
+      sendHdPlay4uAudioCommand(iframeRef.current.contentWindow, opt.iso, `vybe-switch-${Date.now()}`);
+    } else {
+      setReloadKey((prev) => prev + 1);
+    }
     setSyncStatus(`Audio locked to ${opt.shortLabel} across this stream`);
     if (user) {
       updateProfile({ preferredLanguage: opt.code });
@@ -167,14 +187,19 @@ export function ScreenScapePlayer({
     );
   };
 
-  // Validate parameters and generate the documented ScreenScape URL
+  // Validate parameters and generate the active embed URL (HDPlay4u / ScreenScape / VidLink / Vidzee)
+  const effectiveServer =
+    selectedServer === HDPLAY4U_PLAYER_BASE_URL && !imdbId
+      ? DEFAULT_PLAYER_BASE_URL
+      : selectedServer;
   const { url: embedUrl, validation } = buildScreenScapeEmbedUrl({
     tmdbId,
+    imdbId,
     type,
     season,
     episode,
     language: selectedLanguage,
-    baseUrl: selectedServer,
+    baseUrl: effectiveServer,
   });
 
   const numericTmdbId = validation.sanitizedTmdbId;
@@ -220,6 +245,40 @@ export function ScreenScapePlayer({
       if (!isPermittedOrigin(event.origin)) return;
 
       const data = event.data;
+
+      // Native HDPlay4u / HDHub Player postMessage bridge (programmatic HLS audio track lock)
+      if (data?.type === "PLAYER_EVENT" && data?.source === "play4u" && data?.data) {
+        const evName = data.data.event;
+        const win = iframeRef.current?.contentWindow;
+        const lockedOpt = normalizeAudioLanguage(lockedLangRef.current);
+
+        if (
+          win &&
+          isAudioLocked &&
+          (evName === "ready" || evName === "loaded" || evName === "tracks" || evName === "sourcechange")
+        ) {
+          sendHdPlay4uAudioCommand(win, lockedOpt.iso, `vybe-${evName}-${Date.now()}`);
+          if (evName === "tracks" && Array.isArray(data.data.audio)) {
+            const hasTrack = data.data.audio.some(
+              (t: any) => String(t?.lang || "").toLowerCase().startsWith(lockedOpt.iso)
+            );
+            if (hasTrack) {
+              setSyncStatus(`HDPlay4u Audio Locked: ${lockedOpt.shortLabel}`);
+            }
+          }
+        } else if (evName === "audiochange" && isAudioLocked) {
+          const activeIso = String(data.data.audio || "").toLowerCase();
+          if (activeIso && !activeIso.startsWith(lockedOpt.iso) && win) {
+            sendHdPlay4uAudioCommand(win, lockedOpt.iso, `vybe-reassert-${Date.now()}`);
+          } else {
+            setSyncStatus(
+              `HDPlay4u Audio Locked: ${data.data.name || lockedOpt.shortLabel}`
+            );
+          }
+        }
+        return;
+      }
+
       if (
         data?.type === "SCREENSCAPE_EMBED_READY" ||
         data?.type === "VIDPLUS_EMBED_READY"
@@ -256,7 +315,7 @@ export function ScreenScapePlayer({
     return () => {
       window.removeEventListener("message", handleEmbedMessage);
     };
-  }, [numericTmdbId, numericSeason, numericEpisode, selectedServer, dispatchAudioPreference]);
+  }, [numericTmdbId, numericSeason, numericEpisode, selectedServer, isAudioLocked, dispatchAudioPreference]);
 
   // Fullscreen change listener
   useEffect(() => {
@@ -365,20 +424,25 @@ export function ScreenScapePlayer({
           {/* Compact Player-Side Server & Fullscreen Actions */}
           <div className="flex items-center gap-1.5 ml-auto shrink-0">
             <div className="flex items-center gap-1">
-              {PLAYER_SERVERS.map((server) => {
-                const isActive = selectedServer === server.url;
+              {PLAYER_SERVERS.filter((s) => s.id !== "hdplay4u" || Boolean(imdbId)).map((server) => {
+                const isActive = effectiveServer === server.url;
                 return (
                   <button
                     key={`hud-${server.id}`}
                     type="button"
-                    onClick={() => setSelectedServer(server.url)}
+                    onClick={() => {
+                      userSwitchedServerRef.current = true;
+                      setSelectedServer(server.url);
+                    }}
                     className={`h-7 px-2 rounded-md text-[10px] font-semibold border transition-colors whitespace-nowrap ${
                       isActive
                         ? "bg-zinc-100 text-zinc-950 border-white"
                         : "bg-zinc-900 text-zinc-300 border-white/10 hover:bg-zinc-800"
                     }`}
                   >
-                    {server.id === "vidlink"
+                    {server.id === "hdplay4u"
+                      ? "HDHub"
+                      : server.id === "vidlink"
                       ? "VidLink"
                       : server.id === "vidzee"
                       ? "Vidzee"
@@ -484,7 +548,15 @@ export function ScreenScapePlayer({
               Audio Lock Active ({activeLangOption.shortLabel}):
             </span>
             <span className="text-foreground-muted ml-1.5">
-              URL &amp; session stay locked to {activeLangOption.shortLabel} across episodes. Note: ScreenScape&apos;s default <strong className="text-foreground">Sealx</strong> server often plays Track 0 (English/Japanese) on <code className="text-[10px]">.mkv</code> files — if you hear another language, click <strong className="text-foreground">Sealx</strong> inside the video &rarr; pick <strong className="text-foreground">MSBOX &rarr; Hindi 720p</strong> (or <strong className="text-foreground">FOGS / Elite</strong>), or try <strong className="text-foreground">Vidzee</strong> (&rarr; Settings &rarr; Server &rarr; Hindi).
+              {effectiveServer === HDPLAY4U_PLAYER_BASE_URL ? (
+                <>
+                  Streaming via <strong className="text-foreground">HDHub / HDPlay4u HLS</strong> — automatically forcing <strong className="text-foreground">{activeLangOption.shortLabel}</strong> track when available on stream. Switch to <strong className="text-foreground">ScreenScape</strong> or <strong className="text-foreground">Vidzee</strong> anytime from the player bar.
+                </>
+              ) : (
+                <>
+                  URL &amp; session stay locked to {activeLangOption.shortLabel} across episodes. {imdbId ? <>Try <strong className="text-foreground">HDHub</strong> for multi-audio HLS with automatic {activeLangOption.shortLabel} track selection, or on ScreenScape&apos;s <strong className="text-foreground">Sealx</strong> click inside the video &rarr; <strong className="text-foreground">MSBOX &rarr; Hindi 720p</strong>.</> : <>On ScreenScape&apos;s default <strong className="text-foreground">Sealx</strong> server, click <strong className="text-foreground">Sealx</strong> inside the video &rarr; pick <strong className="text-foreground">MSBOX &rarr; Hindi 720p</strong> (or <strong className="text-foreground">FOGS / Elite</strong>), or try <strong className="text-foreground">Vidzee</strong>.</>}
+                </>
+              )}
             </span>
           </div>
         </div>
@@ -507,13 +579,16 @@ export function ScreenScapePlayer({
           <div className="flex items-center gap-1.5">
             <Server className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0" />
             <span className="text-xs font-semibold text-foreground mr-0.5">Server:</span>
-            {PLAYER_SERVERS.map((server) => {
-              const isActive = selectedServer === server.url;
+            {PLAYER_SERVERS.filter((s) => s.id !== "hdplay4u" || Boolean(imdbId)).map((server) => {
+              const isActive = effectiveServer === server.url;
               return (
                 <button
                   key={server.id}
                   type="button"
-                  onClick={() => setSelectedServer(server.url)}
+                  onClick={() => {
+                    userSwitchedServerRef.current = true;
+                    setSelectedServer(server.url);
+                  }}
                   className={`h-7 px-2.5 rounded-lg text-[11px] font-semibold border transition-colors ${
                     isActive
                       ? "bg-brand-600 text-white border-brand-500 shadow-sm"

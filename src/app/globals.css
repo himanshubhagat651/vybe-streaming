@@ -111,31 +111,23 @@
   background: rgba(160, 160, 180, 0.4);
 }
 
-/* Glassmorphism & Ambient lighting utilities (GPU-friendly blur radius) */
+/* Crisp translucent surfaces without full-frame GPU backdrop-blur overhead */
 .glass-panel {
-  background: rgba(16, 16, 24, 0.9);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(16, 16, 22, 0.96);
   border: 1px solid var(--surface-border);
 }
 
 [data-theme="light"] .glass-panel {
-  background: rgba(251, 248, 243, 0.94);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(45, 34, 22, 0.1);
+  background: rgba(251, 248, 243, 0.97);
+  border: 1px solid rgba(45, 34, 22, 0.12);
 }
 
 .glass-header {
-  background: rgba(8, 8, 12, 0.92);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(9, 9, 13, 0.96);
 }
 
 [data-theme="light"] .glass-header {
-  background: rgba(245, 239, 230, 0.94);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(245, 239, 230, 0.97);
 }
 
 /* Lightweight radial glow behind media elements (zero GPU blur cost) */
@@ -148,10 +140,9 @@
   background: radial-gradient(circle, rgba(124, 58, 237, 0.55) 0%, rgba(79, 70, 229, 0.2) 45%, transparent 72%);
 }
 
-/* Defer layout/paint for offscreen rows to ensure 60fps scrolling */
+/* Lightweight layout/style containment without late scroll-jump pop-in */
 .perf-row {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 380px;
+  contain: layout style;
 }
 
 .card-contain {
@@ -161,11 +152,10 @@
 /* Soft GPU-composited scroll reveal */
 .scroll-reveal {
   opacity: 0;
-  transform: translate3d(0, 18px, 0);
+  transform: translate3d(0, 10px, 0);
   transition:
-    opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, transform;
+    opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .scroll-reveal.is-visible {

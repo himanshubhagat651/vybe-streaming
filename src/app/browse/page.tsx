@@ -21,7 +21,8 @@ function BrowseContent() {
   const genreParam = searchParams.get("genre") || "all";
   const regionParam = searchParams.get("region") || "all";
   const subLangParam = searchParams.get("subLang") || searchParams.get("lang") || "all";
-  const sortParam = (searchParams.get("sort") as "trending" | "popular" | "hdplay4u") || "trending";
+  const tagParam = searchParams.get("tag") || "all";
+  const sortParam = (searchParams.get("sort") as "trending" | "popular" | "hdplay4u") || (tagParam !== "all" ? "hdplay4u" : "trending");
   const pageParam = parseInt(searchParams.get("page") || "1", 10);
 
   const [filterType, setFilterType] = useState<"movie" | "tv" | "all">(typeParam);
@@ -29,6 +30,7 @@ function BrowseContent() {
   const [filterGenre, setFilterGenre] = useState<string>(genreParam);
   const [filterRegion, setFilterRegion] = useState<string>(regionParam);
   const [filterSubLang, setFilterSubLang] = useState<string>(subLangParam);
+  const [filterTag, setFilterTag] = useState<string>(tagParam);
   const [currentPage, setCurrentPage] = useState<number>(pageParam);
   const [totalPages, setTotalPages] = useState<number>(1);
   const [genres, setGenres] = useState<Genre[]>([]);
@@ -46,13 +48,15 @@ function BrowseContent() {
     const currentGenre = searchParams.get("genre") || "all";
     const currentRegion = searchParams.get("region") || "all";
     const currentSubLang = searchParams.get("subLang") || searchParams.get("lang") || "all";
-    const currentSort = (searchParams.get("sort") as "trending" | "popular" | "hdplay4u") || "trending";
+    const currentTag = searchParams.get("tag") || "all";
+    const currentSort = (searchParams.get("sort") as "trending" | "popular" | "hdplay4u") || (currentTag !== "all" ? "hdplay4u" : "trending");
     const currentPageNum = parseInt(searchParams.get("page") || "1", 10);
 
     setFilterType(currentType);
     setFilterGenre(currentGenre);
     setFilterRegion(currentRegion);
     setFilterSubLang(currentSubLang);
+    setFilterTag(currentTag);
     setFilterSort(currentSort);
     setCurrentPage(currentPageNum);
   }, [searchParams]);
@@ -75,7 +79,8 @@ function BrowseContent() {
     page: number,
     genre: string,
     region: string,
-    subLang: string = "all"
+    subLang: string = "all",
+    tag: string = "all"
   ) => {
     setIsLoading(true);
     setError(null);
@@ -88,8 +93,8 @@ function BrowseContent() {
           page,
           region.toUpperCase() === "IN" && subLang !== "all" ? subLang : undefined
         );
-      } else if (sort === "hdplay4u") {
-        data = await fetchPopular(type, page, "hdplay4u");
+      } else if (sort === "hdplay4u" || (tag && tag !== "all")) {
+        data = await fetchPopular(type, page, "hdplay4u", tag);
       } else if (genre && genre !== "all") {
         data = await fetchByGenre(genre, type === "all" ? undefined : type, page);
       } else if (sort === "trending") {
@@ -122,8 +127,8 @@ function BrowseContent() {
   };
 
   useEffect(() => {
-    loadData(filterType, filterSort, currentPage, filterGenre, filterRegion, filterSubLang);
-  }, [filterType, filterSort, currentPage, filterGenre, filterRegion, filterSubLang]);
+    loadData(filterType, filterSort, currentPage, filterGenre, filterRegion, filterSubLang, filterTag);
+  }, [filterType, filterSort, currentPage, filterGenre, filterRegion, filterSubLang, filterTag]);
 
   const updateUrl = (
     newType: "movie" | "tv" | "all",
@@ -131,13 +136,15 @@ function BrowseContent() {
     newGenre: string,
     newPage: number,
     newRegion: string,
-    newSubLang: string = filterSubLang
+    newSubLang: string = filterSubLang,
+    newTag: string = filterTag
   ) => {
     const params = new URLSearchParams();
     if (newType !== "all") params.set("type", newType);
     if (newSort !== "trending") params.set("sort", newSort);
     if (newGenre !== "all") params.set("genre", newGenre);
     if (newRegion !== "all") params.set("region", newRegion);
+    if (newTag && newTag !== "all") params.set("tag", newTag);
     if (newRegion.toUpperCase() === "IN" && newSubLang && newSubLang !== "all") {
       params.set("subLang", newSubLang);
     }
@@ -155,8 +162,18 @@ function BrowseContent() {
 
   const handleSortChange = (newSort: "trending" | "popular" | "hdplay4u") => {
     setFilterSort(newSort);
+    const nextTag = newSort === "hdplay4u" ? filterTag : "all";
+    if (newSort !== "hdplay4u") setFilterTag("all");
     setCurrentPage(1);
-    updateUrl(filterType, newSort, filterGenre, 1, filterRegion, filterSubLang);
+    updateUrl(filterType, newSort, filterGenre, 1, filterRegion, filterSubLang, nextTag);
+  };
+
+  const handleTagChange = (newTag: string) => {
+    const target = filterTag === newTag ? "all" : newTag;
+    setFilterTag(target);
+    setFilterSort("hdplay4u");
+    setCurrentPage(1);
+    updateUrl(filterType, "hdplay4u", filterGenre, 1, "all", "all", target);
   };
 
   const handleGenreChange = (newGenre: string) => {
@@ -359,6 +376,35 @@ function BrowseContent() {
               </button>
             </div>
           )}
+
+          {/* OTT Platforms & Specials Filter Bar (Docs, Animation, Kids, Netflix, Prime, JioHotstar, ZEE5, SonyLIV) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto py-1 scrollbar-none max-w-full">
+            {[
+              { id: "ott", label: "OTT Originals" },
+              { id: "netflix", label: "Netflix" },
+              { id: "prime-video", label: "Prime Video" },
+              { id: "jiohotstar", label: "JioHotstar" },
+              { id: "zee5", label: "ZEE5" },
+              { id: "sonyliv", label: "SonyLIV" },
+              { id: "apple-tv", label: "Apple TV+" },
+              { id: "south", label: "South Hits" },
+              { id: "specials", label: "Docs, Reality & Kids" },
+              { id: "animation", label: "Animation" },
+              { id: "documentary", label: "Documentary" },
+            ].map((item) => (
+              <button
+                key={item.id}
+                onClick={() => handleTagChange(item.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap vybe-tap ${
+                  filterTag === item.id
+                    ? "bg-brand-600 text-white border border-brand-500 font-semibold shadow-sm"
+                    : "bg-surface text-foreground-muted hover:text-foreground border border-surface-border"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
 
           {/* Genre Chips */}
           {genres.length > 0 && (

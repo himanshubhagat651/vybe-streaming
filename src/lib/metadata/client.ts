@@ -32,10 +32,12 @@ export async function fetchTrending(
 export async function fetchPopular(
   type: "movie" | "tv" | "all" = "movie",
   page: number = 1,
-  source?: string
+  source?: string,
+  tag?: string
 ): Promise<PaginatedResult<MediaItem>> {
   const sourceQuery = source ? `&source=${encodeURIComponent(source)}` : "";
-  const res = await fetch(`/api/metadata/popular?type=${type}&page=${page}${sourceQuery}`);
+  const tagQuery = tag && tag !== "all" ? `&tag=${encodeURIComponent(tag)}` : "";
+  const res = await fetch(`/api/metadata/popular?type=${type}&page=${page}${sourceQuery}${tagQuery}`);
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error || `HTTP ${res.status}`);
