@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import animesaltCatalog from "@/lib/data/animesaltHindiCatalog.json";
+import animesaltStreams from "@/lib/data/animesaltStreams.json";
 import {
+  AnimeSaltStreamEntry,
   buildAnimeSaltEpisodeTarget,
+  expandAnimeSaltLink,
   extractAnimeSaltStreams,
   pickAnimeSaltStream,
 } from "@/lib/player/animesalt";
@@ -29,6 +32,16 @@ type CatalogEntry = {
   }>;
 };
 
+type CompactStreamRecord = {
+  h?: string;
+  m?: string;
+  e?: string;
+  j?: string;
+  ta?: string;
+  te?: string;
+};
+
+const streamIndex = animesaltStreams as Record<string, CompactStreamRecord>;
 const catalogByKey = new Map<string, CatalogEntry>();
 const catalogBySlug = new Map<string, CatalogEntry>();
 
@@ -51,10 +64,39 @@ const resolvedCache = new Map<
       preferredUrl: string;
       hindiUrl: string;
       mirrorUrl: string;
-      streams: Array<{ language: string; link: string }>;
+      streams: AnimeSaltStreamEntry[];
     };
   }
 >();
+
+function buildPayloadFromIndex(
+  rec: CompactStreamRecord,
+  title: string,
+  animesaltUrl: string,
+  lang: string
+) {
+  const streams: AnimeSaltStreamEntry[] = [];
+  if (rec.h) streams.push({ language: "Hindi", link: expandAnimeSaltLink(rec.h) });
+  if (rec.e) streams.push({ language: "English", link: expandAnimeSaltLink(rec.e) });
+  if (rec.j) streams.push({ language: "Japanese", link: expandAnimeSaltLink(rec.j) });
+  if (rec.ta) streams.push({ language: "Tamil", link: expandAnimeSaltLink(rec.ta) });
+  if (rec.te) streams.push({ language: "Telugu", link: expandAnimeSaltLink(rec.te) });
+
+  const mirrorExpanded = expandAnimeSaltLink(rec.m);
+  const mirrors = mirrorExpanded ? [mirrorExpanded] : [];
+  const { preferredUrl, hindiUrl, mirrorUrl } = pickAnimeSaltStream(streams, mirrors, lang);
+
+  if (!preferredUrl) return null;
+  return {
+    ok: true,
+    title,
+    animesaltUrl,
+    preferredUrl,
+    hindiUrl,
+    mirrorUrl,
+    streams,
+  };
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -85,6 +127,28 @@ export async function GET(request: NextRequest) {
       episode,
       entry?.animesaltSeasons
     );
+
+    // 1. Instant local index lookup (eliminates Cloudflare 403 blocks & upstream latency)
+    const indexKey =
+      typeParam === "movie"
+        ? `m:${slug}`
+        : `e:${
+            entry?.animesaltSeasons?.find((s) => s.seasonNumber === season)?.episodeSlugs?.[
+              Math.max(0, episode - 1)
+            ] || `${slug}-${season}x${episode}`
+          }`;
+
+    const indexedRec = streamIndex[indexKey];
+    if (indexedRec) {
+      const payload = buildPayloadFromIndex(indexedRec, entry?.title || slug, targetUrl, lang);
+      if (payload) {
+        return NextResponse.json(payload, {
+          headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" },
+        });
+      }
+    }
+
+    // 2. Fallback live fetch if episode wasn't in static index
     const cacheKey = `${targetUrl}::${lang}`;
     const cached = resolvedCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {

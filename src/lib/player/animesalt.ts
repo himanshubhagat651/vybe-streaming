@@ -6,6 +6,17 @@ export interface AnimeSaltStreamEntry {
   link: string;
 }
 
+export function expandAnimeSaltLink(compact: string = ""): string {
+  if (!compact) return "";
+  if (compact.startsWith("a:")) {
+    return `https://player.abyssplayer.com/${compact.slice(2)}`;
+  }
+  if (compact.startsWith("r:")) {
+    return `https://ravok.buzz/video/${compact.slice(2)}`;
+  }
+  return compact;
+}
+
 export function extractAnimeSaltStreams(html: string): {
   streams: AnimeSaltStreamEntry[];
   mirrors: string[];
