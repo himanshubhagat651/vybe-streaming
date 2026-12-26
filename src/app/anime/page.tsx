@@ -9,7 +9,7 @@ import { MediaRow } from "@/components/media/MediaRow";
 import { HeroBanner } from "@/components/media/HeroBanner";
 import { MediaCardSkeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { fetchByGenre } from "@/lib/metadata/client";
+import { fetchByGenre, fetchPopular } from "@/lib/metadata/client";
 import {
   Sparkles,
   Tv,
@@ -24,9 +24,11 @@ import {
 import { Button } from "@/components/ui/Button";
 
 type FilterType = "all" | "tv" | "movie";
+type SourceMode = "hindi" | "all";
 type SortOption = "default" | "rating" | "popular" | "newest";
 
 export default function AnimePage() {
+  const [sourceMode, setSourceMode] = useState<SourceMode>("hindi");
   const [filterType, setFilterType] = useState<FilterType>("all");
   const [animeItems, setAnimeItems] = useState<MediaItem[]>([]);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -42,31 +44,27 @@ export default function AnimePage() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [sortBy, setSortBy] = useState<SortOption>("default");
 
-  // Load first page for the active filter
-  const loadInitialAnime = useCallback(async (type: FilterType) => {
+  // Load first page for the active source & format filter
+  const loadInitialAnime = useCallback(async (type: FilterType, mode: SourceMode) => {
     setIsLoading(true);
     setError(null);
     setCurrentPage(1);
     try {
-      const data = await fetchByGenre(
-        "anime",
-        type === "all" ? undefined : type,
-        1
-      );
+      const data =
+        mode === "hindi"
+          ? await fetchPopular(type, 1, "animesalt")
+          : await fetchByGenre("anime", type === "all" ? undefined : type, 1);
       const results = data.results || [];
       setAnimeItems(results);
       setTotalPages(data.totalPages || 1);
       setTotalResults(data.totalResults || results.length);
 
-      // Select featured spotlight anime if not yet selected
-      setFeaturedAnime((current) => {
-        if (!current && results.length > 0) {
-          return results.find((m) => m.backdropUrl && m.rating >= 8.0) || results[0];
-        }
-        return current;
-      });
+      if (results.length > 0) {
+        const heroPick = results.find((m) => m.backdropUrl && m.rating >= 7.8) || results[0];
+        setFeaturedAnime(heroPick);
+      }
     } catch (err: any) {
-      setError(err.message || "Failed to load anime collection from ScreenScape.");
+      setError(err.message || "Failed to load anime collection.");
     } finally {
       setIsLoading(false);
     }
@@ -78,11 +76,10 @@ export default function AnimePage() {
     setIsLoadingMore(true);
     const nextPage = currentPage + 1;
     try {
-      const data = await fetchByGenre(
-        "anime",
-        filterType === "all" ? undefined : filterType,
-        nextPage
-      );
+      const data =
+        sourceMode === "hindi"
+          ? await fetchPopular(filterType, nextPage, "animesalt")
+          : await fetchByGenre("anime", filterType === "all" ? undefined : filterType, nextPage);
       const newResults = data.results || [];
       setAnimeItems((prev) => {
         const seen = new Set(prev.map((i) => i.id));
@@ -100,8 +97,8 @@ export default function AnimePage() {
   };
 
   useEffect(() => {
-    loadInitialAnime(filterType);
-  }, [filterType, loadInitialAnime]);
+    loadInitialAnime(filterType, sourceMode);
+  }, [filterType, sourceMode, loadInitialAnime]);
 
   // Client-side filtering & sorting of loaded catalog
   const processedItems = useMemo(() => {
@@ -168,47 +165,75 @@ export default function AnimePage() {
 
             <h1 className="text-3xl md:text-4xl font-black text-foreground flex items-center gap-2.5">
               <Sparkles className="w-8 h-8 text-brand-600 dark:text-brand-400 shrink-0" />
-              <span>Anime Vault</span>
+              <span>{sourceMode === "hindi" ? "Hindi Dubbed Anime Vault" : "Anime Vault"}</span>
             </h1>
             <p className="text-sm text-foreground-muted mt-1 max-w-2xl">
-              Stream acclaimed anime series, shonen epics, dark fantasy classics, psychological thrillers, and anime films.
+              {sourceMode === "hindi"
+                ? "Verified Hindi-dubbed anime series & films sourced from AnimeSalt with direct Hindi audio streams."
+                : "Stream acclaimed anime series, shonen epics, dark fantasy classics, psychological thrillers, and anime films."}
             </p>
           </div>
 
-          {/* Type Filter Tabs */}
-          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-surface border border-surface-border shrink-0 self-start md:self-auto">
-            <button
-              onClick={() => setFilterType("all")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                filterType === "all"
-                  ? "bg-brand-600 text-white shadow-sm shadow-brand-600/30"
-                  : "text-foreground-muted hover:text-foreground"
-              }`}
-            >
-              All Anime
-            </button>
-            <button
-              onClick={() => setFilterType("tv")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                filterType === "tv"
-                  ? "bg-brand-600 text-white shadow-sm shadow-brand-600/30"
-                  : "text-foreground-muted hover:text-foreground"
-              }`}
-            >
-              <Tv className="w-3.5 h-3.5" />
-              <span>Anime Series</span>
-            </button>
-            <button
-              onClick={() => setFilterType("movie")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                filterType === "movie"
-                  ? "bg-brand-600 text-white shadow-sm shadow-brand-600/30"
-                  : "text-foreground-muted hover:text-foreground"
-              }`}
-            >
-              <Film className="w-3.5 h-3.5" />
-              <span>Movies</span>
-            </button>
+          <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+            {/* Hindi Dubbed vs Global Anime Source Switcher */}
+            <div className="flex items-center gap-1 p-1 rounded-2xl bg-surface border border-surface-border shrink-0">
+              <button
+                onClick={() => setSourceMode("hindi")}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                  sourceMode === "hindi"
+                    ? "bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-600/40 dark:border-amber-500/40 shadow-sm"
+                    : "text-foreground-muted hover:text-foreground"
+                }`}
+              >
+                🇮🇳 Hindi Dubbed Only
+              </button>
+              <button
+                onClick={() => setSourceMode("all")}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                  sourceMode === "all"
+                    ? "bg-brand-600 text-white shadow-sm shadow-brand-600/30"
+                    : "text-foreground-muted hover:text-foreground"
+                }`}
+              >
+                Global Catalog
+              </button>
+            </div>
+
+            {/* Type Filter Tabs */}
+            <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-surface border border-surface-border shrink-0">
+              <button
+                onClick={() => setFilterType("all")}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                  filterType === "all"
+                    ? "bg-brand-600 text-white shadow-sm shadow-brand-600/30"
+                    : "text-foreground-muted hover:text-foreground"
+                }`}
+              >
+                All Anime
+              </button>
+              <button
+                onClick={() => setFilterType("tv")}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                  filterType === "tv"
+                    ? "bg-brand-600 text-white shadow-sm shadow-brand-600/30"
+                    : "text-foreground-muted hover:text-foreground"
+                }`}
+              >
+                <Tv className="w-3.5 h-3.5" />
+                <span>Anime Series</span>
+              </button>
+              <button
+                onClick={() => setFilterType("movie")}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                  filterType === "movie"
+                    ? "bg-brand-600 text-white shadow-sm shadow-brand-600/30"
+                    : "text-foreground-muted hover:text-foreground"
+                }`}
+              >
+                <Film className="w-3.5 h-3.5" />
+                <span>Movies</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -264,7 +289,7 @@ export default function AnimePage() {
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
-            <Button size="sm" variant="outline" onClick={() => loadInitialAnime(filterType)}>
+            <Button size="sm" variant="outline" onClick={() => loadInitialAnime(filterType, sourceMode)}>
               <RefreshCw className="w-3.5 h-3.5 mr-1" />
               Retry
             </Button>

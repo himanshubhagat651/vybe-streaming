@@ -87,6 +87,9 @@ export default async function HomePage() {
   const hdplay4uSpecials = provider.getHdPlay4uCatalog
     ? provider.getHdPlay4uCatalog("all", 1, 18, "specials").results.map((m) => slimCardItem(m))
     : [];
+  const animeSaltHindi = provider.getAnimeSaltCatalog
+    ? provider.getAnimeSaltCatalog("all", 1, 18).results.map((m) => slimCardItem(m))
+    : [];
 
   const initialRegionalItems = (
     (indianAllData.results?.length ?? 0) > 0
@@ -112,6 +115,7 @@ export default async function HomePage() {
     hdplay4uSeries,
     hdplay4uOtt,
     hdplay4uSpecials,
+    animeSaltHindi,
     initialRegionalItems,
     genres: listWithAnime,
   };

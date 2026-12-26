@@ -23,6 +23,13 @@ export interface MetadataProvider {
     tag?: string
   ): PaginatedResult<MediaItem>;
 
+  getAnimeSaltCatalog?(
+    mediaType?: "all" | "movie" | "tv",
+    page?: number,
+    pageSize?: number,
+    kind?: "all" | "anime" | "cartoon"
+  ): PaginatedResult<MediaItem>;
+
   search(
     query: string,
     mediaType?: "all" | "movie" | "tv",

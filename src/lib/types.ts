@@ -48,6 +48,10 @@ export interface MediaItem {
   platforms?: string[];
   trailerKey?: string;
   inHdPlay4u?: boolean;
+  inAnimeSalt?: boolean;
+  animesaltSlug?: string;
+  animesaltKind?: "anime" | "cartoon";
+  animesaltLanguages?: string[];
   seasons?: Season[];
   featured?: boolean;
   trendingRank?: number;

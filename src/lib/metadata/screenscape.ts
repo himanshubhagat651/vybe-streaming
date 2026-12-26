@@ -5,6 +5,7 @@ import { getRegionByCode } from "../regions";
 import screenscapeIndianCatalog from "../data/screenscapeIndian.json";
 import screenscapeSnapshot from "../data/screenscapeSnapshot.json";
 import hdplay4uCatalog from "../data/hdplay4uCatalog.json";
+import animesaltHindiCatalog from "../data/animesaltHindiCatalog.json";
 
 const SCREENSCAPE_BASE_API = "https://web.screenscape.fun/api";
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
@@ -21,6 +22,37 @@ for (const m of (hdplay4uCatalog.movies as any[]) || []) {
 }
 for (const t of (hdplay4uCatalog.tv as any[]) || []) {
   if (t?.tmdbId) hd4uLookup.set(`tv-${t.tmdbId}`, t);
+}
+
+const animeSaltLookup = new Map<string, any>();
+for (const m of (animesaltHindiCatalog.movies as any[]) || []) {
+  if (m?.tmdbId) animeSaltLookup.set(`movie-${m.tmdbId}`, m);
+}
+for (const t of (animesaltHindiCatalog.tv as any[]) || []) {
+  if (t?.tmdbId) animeSaltLookup.set(`tv-${t.tmdbId}`, t);
+}
+
+function buildAnimeSaltSeasons(entry: any): Season[] {
+  if (!Array.isArray(entry?.animesaltSeasons)) return [];
+  return entry.animesaltSeasons
+    .filter((s: any) => Number(s?.episodeCount) > 0)
+    .map((s: any) => {
+      const sNum = Number(s.seasonNumber) || 1;
+      const count = Number(s.episodeCount) || 1;
+      return {
+        seasonNumber: sNum,
+        name: `Season ${sNum}`,
+        overview: "",
+        episodeCount: count,
+        episodes: Array.from({ length: count }, (_, idx) => ({
+          episodeNumber: idx + 1,
+          title: `Episode ${idx + 1}`,
+          overview: `${entry.title || "Anime"} — Hindi Dubbed (S${sNum} E${idx + 1})`,
+          duration: entry.runtime || "24m",
+          thumbnailUrl: entry.backdropUrl || entry.posterUrl || null,
+        })),
+      };
+    });
 }
 
 const PRIMARY_HEADERS: Record<string, string> = {
@@ -206,29 +238,40 @@ export class ScreenScapeProvider implements MetadataProvider {
 
     const itemType: "movie" | "tv" = isTv ? "tv" : "movie";
     const hdMatch = tmdbId > 0 ? hd4uLookup.get(`${itemType}-${tmdbId}`) : undefined;
+    const animeMatch = tmdbId > 0 ? animeSaltLookup.get(`${itemType}-${tmdbId}`) : undefined;
 
     const mergedCast = cast.length > 0 ? cast : Array.isArray(hdMatch?.cast) ? hdMatch.cast : [];
-    const mergedLangs =
+    const baseLangs =
       Array.isArray(raw.languageAvailable) && raw.languageAvailable.length > 0
         ? raw.languageAvailable
         : Array.isArray(hdMatch?.languageAvailable)
         ? hdMatch.languageAvailable
         : undefined;
+    const mergedLangs = animeMatch
+      ? Array.from(new Set(["hi", ...(baseLangs || [])]))
+      : baseLangs;
+
+    const animeSeasons =
+      seasons.length > 0
+        ? seasons
+        : animeMatch
+        ? buildAnimeSaltSeasons(animeMatch)
+        : undefined;
 
     const item: MediaItem = {
       id: `${itemType}-${tmdbId || title.toLowerCase().replace(/\W+/g, "-")}`,
       tmdbId,
-      imdbId: raw.imdbId || hdMatch?.imdbId,
+      imdbId: raw.imdbId || hdMatch?.imdbId || animeMatch?.imdbId,
       type: itemType,
       title,
       tagline: raw.tagline || hdMatch?.tagline || undefined,
-      overview: raw.overview || hdMatch?.overview || "No overview available.",
-      posterUrl: posterUrl || hdMatch?.posterUrl || null,
-      backdropUrl: backdropUrl || hdMatch?.backdropUrl || null,
-      rating: Number(raw.rating ?? raw.vote_average ?? hdMatch?.rating) || 0,
-      voteCount: Number(raw.voteCount ?? raw.vote_count ?? hdMatch?.voteCount) || 0,
-      releaseYear: releaseYear || hdMatch?.releaseYear,
-      releaseDate: releaseDate || hdMatch?.releaseDate,
+      overview: raw.overview || hdMatch?.overview || animeMatch?.overview || "No overview available.",
+      posterUrl: posterUrl || hdMatch?.posterUrl || animeMatch?.posterUrl || null,
+      backdropUrl: backdropUrl || hdMatch?.backdropUrl || animeMatch?.backdropUrl || null,
+      rating: Number(raw.rating ?? raw.vote_average ?? hdMatch?.rating ?? animeMatch?.rating) || 0,
+      voteCount: Number(raw.voteCount ?? raw.vote_count ?? hdMatch?.voteCount ?? animeMatch?.voteCount) || 0,
+      releaseYear: releaseYear || hdMatch?.releaseYear || animeMatch?.releaseYear,
+      releaseDate: releaseDate || hdMatch?.releaseDate || animeMatch?.releaseDate,
       runtime:
         raw.runtime && typeof raw.runtime === "string"
           ? raw.runtime
@@ -236,9 +279,9 @@ export class ScreenScapeProvider implements MetadataProvider {
           ? `${raw.runtime}m`
           : raw.episode_run_time?.[0]
           ? `${raw.episode_run_time[0]}m`
-          : hdMatch?.runtime,
-      quality: raw.quality || hdMatch?.quality || "4K",
-      genres: genres.length > 0 ? genres : hdMatch?.genres || [],
+          : hdMatch?.runtime || animeMatch?.runtime,
+      quality: raw.quality || hdMatch?.quality || animeMatch?.quality || "4K",
+      genres: genres.length > 0 ? genres : hdMatch?.genres || animeMatch?.genres || [],
       cast: mergedCast,
       director: raw.director || hdMatch?.director || undefined,
       origin: raw.origin || hdMatch?.origin || undefined,
@@ -246,10 +289,20 @@ export class ScreenScapeProvider implements MetadataProvider {
         ? raw.platforms
         : Array.isArray(hdMatch?.platforms)
         ? hdMatch.platforms
+        : Array.isArray(animeMatch?.platforms)
+        ? animeMatch.platforms
         : undefined,
       trailerKey: raw.trailerKey || hdMatch?.trailerKey || undefined,
       inHdPlay4u: Boolean(raw.inHdPlay4u || hdMatch?.inHdPlay4u),
-      seasons: seasons.length > 0 ? seasons : undefined,
+      inAnimeSalt: Boolean(raw.inAnimeSalt || animeMatch?.inAnimeSalt),
+      animesaltSlug: raw.animesaltSlug || animeMatch?.animesaltSlug,
+      animesaltKind: raw.animesaltKind || animeMatch?.animesaltKind,
+      animesaltLanguages: Array.isArray(raw.animesaltLanguages)
+        ? raw.animesaltLanguages
+        : Array.isArray(animeMatch?.animesaltLanguages)
+        ? animeMatch.animesaltLanguages
+        : undefined,
+      seasons: animeSeasons && animeSeasons.length > 0 ? animeSeasons : undefined,
       languageAvailable: mergedLangs,
       featured: raw.featured ?? true,
     };
@@ -305,6 +358,8 @@ export class ScreenScapeProvider implements MetadataProvider {
   private getLocalCatalogPool(): MediaItem[] {
     const snap = screenscapeSnapshot as any;
     const rawLists: Array<[any[], "movie" | "tv" | undefined]> = [
+      [(animesaltHindiCatalog.movies as any[]) || [], "movie"],
+      [(animesaltHindiCatalog.tv as any[]) || [], "tv"],
       [(hdplay4uCatalog.movies as any[]) || [], "movie"],
       [(hdplay4uCatalog.tv as any[]) || [], "tv"],
       [snap.trendingMovies || [], "movie"],
@@ -994,6 +1049,11 @@ export class ScreenScapeProvider implements MetadataProvider {
     );
 
     if (mediaType === "tv") {
+      if (Number.isFinite(numericId) && numericId >= 99000000 && localMatch) {
+        this.cache.set(cacheKey, localMatch);
+        return localMatch;
+      }
+
       const raw = await this.fetchScreenScapeJson(`${SCREENSCAPE_BASE_API}/tv/${id}`);
       let baseItem: MediaItem | null =
         raw && (raw.name || raw.title)
@@ -1093,6 +1153,17 @@ export class ScreenScapeProvider implements MetadataProvider {
             platforms: baseItem.platforms?.length ? baseItem.platforms : localMatch.platforms,
             trailerKey: baseItem.trailerKey || localMatch.trailerKey,
             inHdPlay4u: Boolean(baseItem.inHdPlay4u || localMatch.inHdPlay4u),
+            inAnimeSalt: Boolean(baseItem.inAnimeSalt || localMatch.inAnimeSalt),
+            animesaltSlug: baseItem.animesaltSlug || localMatch.animesaltSlug,
+            animesaltKind: baseItem.animesaltKind || localMatch.animesaltKind,
+            animesaltLanguages:
+              baseItem.animesaltLanguages?.length
+                ? baseItem.animesaltLanguages
+                : localMatch.animesaltLanguages,
+            seasons:
+              baseItem.seasons?.length
+                ? baseItem.seasons
+                : localMatch.seasons,
             languageAvailable:
               baseItem.languageAvailable?.length
                 ? baseItem.languageAvailable
@@ -1131,6 +1202,10 @@ export class ScreenScapeProvider implements MetadataProvider {
 
     // Movie details lookup (enrich any live or snapshot hit with HDPlay4u availability)
     const enrichMovieHd4u = async (movieItem: MediaItem): Promise<MediaItem> => {
+      if (Number.isFinite(numericId) && numericId >= 99000000) {
+        this.cache.set(cacheKey, movieItem);
+        return movieItem;
+      }
       if (movieItem.inHdPlay4u && movieItem.imdbId) {
         if (numericId > 0) this.cache.set(cacheKey, movieItem);
         return movieItem;
@@ -1214,6 +1289,17 @@ export class ScreenScapeProvider implements MetadataProvider {
     tvId: string | number,
     seasonNumber: number
   ): Promise<Season> {
+    const numericIdEarly = Number(tvId);
+    const animeEntryEarly = Number.isFinite(numericIdEarly)
+      ? animeSaltLookup.get(`tv-${numericIdEarly}`)
+      : undefined;
+    if (numericIdEarly >= 99000000 && animeEntryEarly) {
+      const matched = buildAnimeSaltSeasons(animeEntryEarly).find(
+        (s) => s.seasonNumber === seasonNumber
+      );
+      if (matched) return matched;
+    }
+
     const sData = await this.fetchScreenScapeJson(
       `${SCREENSCAPE_BASE_API}/tv/${tvId}/season/${seasonNumber}`
     );
@@ -1280,7 +1366,16 @@ export class ScreenScapeProvider implements MetadataProvider {
       };
     }
 
-    // Fallback 3: DEMO_MEDIA stub if it matches this exact season
+    // Fallback 3: AnimeSalt / DEMO_MEDIA local season stub
+    if (animeEntryEarly) {
+      const asSeason = buildAnimeSaltSeasons(animeEntryEarly).find(
+        (s) => s.seasonNumber === seasonNumber
+      );
+      if (asSeason && asSeason.episodes.length > 0) {
+        return asSeason;
+      }
+    }
+
     const demoSeason = local?.seasons?.find((s) => s.seasonNumber === seasonNumber);
     if (demoSeason && demoSeason.episodes.length > 0) {
       return demoSeason;
@@ -1575,6 +1670,40 @@ export class ScreenScapeProvider implements MetadataProvider {
             norm(m.origin || "") === t
         );
       }
+    }
+
+    const safePage = Math.max(1, page);
+    const start = (safePage - 1) * pageSize;
+    return {
+      page: safePage,
+      totalPages: Math.max(1, Math.ceil(pool.length / pageSize)),
+      totalResults: pool.length,
+      results: pool.slice(start, start + pageSize),
+    };
+  }
+
+  public getAnimeSaltCatalog(
+    mediaType: "all" | "movie" | "tv" = "all",
+    page: number = 1,
+    pageSize: number = 24,
+    kind: "all" | "anime" | "cartoon" = "all"
+  ): PaginatedResult<MediaItem> {
+    const movies = ((animesaltHindiCatalog.movies as any[]) || []).map((r: any) =>
+      this.mapScreenScapeItem(r, "movie")
+    );
+    const tv = ((animesaltHindiCatalog.tv as any[]) || []).map((r: any) =>
+      this.mapScreenScapeItem(r, "tv")
+    );
+
+    let pool =
+      mediaType === "movie"
+        ? movies
+        : mediaType === "tv"
+        ? tv
+        : this.interleaveUnique([tv, movies]);
+
+    if (kind === "anime" || kind === "cartoon") {
+      pool = pool.filter((m) => (m.animesaltKind || "anime") === kind);
     }
 
     const safePage = Math.max(1, page);

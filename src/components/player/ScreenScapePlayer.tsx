@@ -24,6 +24,7 @@ import {
   VIDLINK_PLAYER_BASE_URL,
   VIDZEE_PLAYER_BASE_URL,
   HDPLAY4U_PLAYER_BASE_URL,
+  ANIMESALT_PLAYER_BASE_URL,
   normalizeAudioLanguage,
 } from "@/lib/player/url";
 import {
@@ -40,6 +41,8 @@ interface ScreenScapePlayerProps {
   tmdbId: number | string;
   imdbId?: string;
   preferHdPlay4u?: boolean;
+  preferAnimeSalt?: boolean;
+  animesaltSlug?: string;
   type: MediaType;
   season?: number | string;
   episode?: number | string;
@@ -62,6 +65,8 @@ export function ScreenScapePlayer({
   tmdbId,
   imdbId,
   preferHdPlay4u = false,
+  preferAnimeSalt = false,
+  animesaltSlug,
   type,
   season = 1,
   episode = 1,
@@ -96,9 +101,17 @@ export function ScreenScapePlayer({
   lockedLangRef.current = selectedLanguage;
 
   const [selectedServer, setSelectedServer] = useState<string>(() =>
-    preferHdPlay4u && imdbId ? HDPLAY4U_PLAYER_BASE_URL : DEFAULT_PLAYER_BASE_URL
+    preferAnimeSalt
+      ? ANIMESALT_PLAYER_BASE_URL
+      : preferHdPlay4u && imdbId
+      ? HDPLAY4U_PLAYER_BASE_URL
+      : DEFAULT_PLAYER_BASE_URL
   );
   const userSwitchedServerRef = useRef(false);
+  const [animeSaltEmbedUrl, setAnimeSaltEmbedUrl] = useState<string>("");
+  const [animeSaltMirrorUrl, setAnimeSaltMirrorUrl] = useState<string>("");
+  const [animeSaltError, setAnimeSaltError] = useState<string | null>(null);
+  const [useAnimeSaltMirror, setUseAnimeSaltMirror] = useState<boolean>(false);
   const [isLoadingIframe, setIsLoadingIframe] = useState<boolean>(true);
   const [reloadKey, setReloadKey] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -108,12 +121,15 @@ export function ScreenScapePlayer({
     isCssFullscreenRef.current = isCssFullscreen;
   }, [isCssFullscreen]);
 
-  // Auto-upgrade to HDHub / HDPlay4u player once details resolve for titles indexed there
+  // Auto-upgrade to AnimeSalt Hindi or HDHub / HDPlay4u once details resolve
   useEffect(() => {
-    if (!userSwitchedServerRef.current && preferHdPlay4u && imdbId) {
+    if (userSwitchedServerRef.current) return;
+    if (preferAnimeSalt) {
+      setSelectedServer(ANIMESALT_PLAYER_BASE_URL);
+    } else if (preferHdPlay4u && imdbId) {
       setSelectedServer(HDPLAY4U_PLAYER_BASE_URL);
     }
-  }, [preferHdPlay4u, imdbId]);
+  }, [preferAnimeSalt, preferHdPlay4u, imdbId]);
 
   // postMessage Bridge State
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
@@ -208,12 +224,61 @@ export function ScreenScapePlayer({
     );
   };
 
-  // Validate parameters and generate the active embed URL (HDPlay4u / ScreenScape / VidLink / Vidzee)
+  // Validate parameters and generate the active embed URL (AnimeSalt / HDPlay4u / ScreenScape / VidLink / Vidzee)
+  const isSyntheticAnimeSaltId = Number(tmdbId) >= 99000000;
   const effectiveServer =
-    selectedServer === HDPLAY4U_PLAYER_BASE_URL && !imdbId
+    selectedServer === ANIMESALT_PLAYER_BASE_URL && !preferAnimeSalt && !animesaltSlug
+      ? preferHdPlay4u && imdbId
+        ? HDPLAY4U_PLAYER_BASE_URL
+        : DEFAULT_PLAYER_BASE_URL
+      : selectedServer === HDPLAY4U_PLAYER_BASE_URL && !imdbId
       ? DEFAULT_PLAYER_BASE_URL
       : selectedServer;
-  const { url: embedUrl, validation } = buildScreenScapeEmbedUrl({
+
+  // Fetch per-episode Hindi stream from /api/anime/streams whenever AnimeSalt server is active
+  useEffect(() => {
+    if (effectiveServer !== ANIMESALT_PLAYER_BASE_URL) return;
+    let active = true;
+    setAnimeSaltError(null);
+    setAnimeSaltEmbedUrl("");
+    setAnimeSaltMirrorUrl("");
+    setUseAnimeSaltMirror(false);
+    setIsLoadingIframe(true);
+
+    const qs = new URLSearchParams({
+      tmdbId: String(tmdbId),
+      type,
+      s: String(season || 1),
+      e: String(episode || 1),
+      lang: selectedLanguage,
+    });
+    if (animesaltSlug) qs.set("slug", animesaltSlug);
+
+    fetch(`/api/anime/streams?${qs.toString()}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!active) return;
+        if (data?.ok && data?.preferredUrl) {
+          setAnimeSaltEmbedUrl(data.preferredUrl);
+          setAnimeSaltMirrorUrl(data.mirrorUrl || "");
+          setSyncStatus(`AnimeSalt ${activeLangOption.shortLabel} Dub Loaded`);
+        } else {
+          setAnimeSaltError(data?.error || "Hindi stream unavailable on AnimeSalt.");
+          setIsLoadingIframe(false);
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setAnimeSaltError("Failed to connect to AnimeSalt Hindi resolver.");
+        setIsLoadingIframe(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [effectiveServer, tmdbId, type, season, episode, selectedLanguage, animesaltSlug, reloadKey, activeLangOption.shortLabel]);
+
+  const { url: builtEmbedUrl, validation } = buildScreenScapeEmbedUrl({
     tmdbId,
     imdbId,
     type,
@@ -221,6 +286,20 @@ export function ScreenScapePlayer({
     episode,
     language: selectedLanguage,
     baseUrl: effectiveServer,
+  });
+
+  const embedUrl =
+    effectiveServer === ANIMESALT_PLAYER_BASE_URL
+      ? useAnimeSaltMirror && animeSaltMirrorUrl
+        ? animeSaltMirrorUrl
+        : animeSaltEmbedUrl
+      : builtEmbedUrl;
+
+  const visibleServers = PLAYER_SERVERS.filter((s) => {
+    if (s.id === "animesalt") return Boolean(preferAnimeSalt || animesaltSlug);
+    if (isSyntheticAnimeSaltId) return false;
+    if (s.id === "hdplay4u") return Boolean(imdbId);
+    return true;
   });
 
   const numericTmdbId = validation.sanitizedTmdbId;
@@ -264,6 +343,9 @@ export function ScreenScapePlayer({
   }, [embedUrl, reloadKey]);
 
   const getFastBackupServer = () => {
+    if (effectiveServer === ANIMESALT_PLAYER_BASE_URL && animeSaltMirrorUrl && !useAnimeSaltMirror) {
+      return { url: "__animesalt_mirror__", label: "AnimeSalt Mirror" };
+    }
     if (effectiveServer !== HDPLAY4U_PLAYER_BASE_URL && imdbId) {
       return { url: HDPLAY4U_PLAYER_BASE_URL, label: "HDHub Fast HLS" };
     }
@@ -641,7 +723,7 @@ export function ScreenScapePlayer({
           {/* Compact Player-Side Server & Fullscreen Actions */}
           <div className="flex items-center gap-1.5 ml-auto shrink-0">
             <div className="flex items-center gap-1">
-              {PLAYER_SERVERS.filter((s) => s.id !== "hdplay4u" || Boolean(imdbId)).map((server) => {
+              {visibleServers.map((server) => {
                 const isActive = effectiveServer === server.url;
                 return (
                   <button
@@ -657,7 +739,9 @@ export function ScreenScapePlayer({
                         : "bg-zinc-900 text-zinc-300 border-white/10 hover:bg-zinc-800"
                     }`}
                   >
-                    {server.id === "hdplay4u"
+                    {server.id === "animesalt"
+                      ? "AnimeSalt"
+                      : server.id === "hdplay4u"
                       ? "HDHub"
                       : server.id === "vidlink"
                       ? "VidLink"
@@ -723,8 +807,12 @@ export function ScreenScapePlayer({
                   type="button"
                   onClick={() => {
                     const nextSrv = getFastBackupServer();
-                    userSwitchedServerRef.current = true;
-                    setSelectedServer(nextSrv.url);
+                    if (nextSrv.url === "__animesalt_mirror__") {
+                      setUseAnimeSaltMirror(true);
+                    } else {
+                      userSwitchedServerRef.current = true;
+                      setSelectedServer(nextSrv.url);
+                    }
                     setShowSlowStreamHint(false);
                   }}
                   className="absolute bottom-14 right-3 z-20 px-3 py-1.5 rounded-full bg-brand-600/95 hover:bg-brand-500 text-white text-[11px] font-semibold shadow-lg border border-white/15 transition-colors"
@@ -733,26 +821,46 @@ export function ScreenScapePlayer({
                 </button>
               )}
 
-              {/* Stream Iframe */}
-              <iframe
-                ref={iframeRef}
-                key={`${embedUrl}-${reloadKey}`}
-                src={embedUrl}
-                title={`Watch ${title} - ${activeLangOption.shortLabel} Stream`}
-                width="100%"
-                height="100%"
-                frameBorder="0"
-                allowFullScreen
-                referrerPolicy="origin"
-                allow="autoplay *; fullscreen *; picture-in-picture *; encrypted-media *; accelerometer *; gyroscope *; clipboard-write *"
-                onLoad={() => {
-                  iframeLoadedRef.current = true;
-                  setIsLoadingIframe(false);
-                  setShowSlowStreamHint(false);
-                  dispatchAudioPreference();
-                }}
-                className="absolute inset-0 w-full h-full border-0 block"
-              />
+              {/* AnimeSalt Upstream Error / Loading Guard */}
+              {effectiveServer === ANIMESALT_PLAYER_BASE_URL && animeSaltError ? (
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center p-6 text-center bg-black/95 space-y-3">
+                  <AlertTriangle className="w-7 h-7 text-amber-400" />
+                  <p className="text-xs text-zinc-200 max-w-md">{animeSaltError}</p>
+                  {!isSyntheticAnimeSaltId && (
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => {
+                        userSwitchedServerRef.current = true;
+                        setSelectedServer(VIDZEE_PLAYER_BASE_URL);
+                      }}
+                    >
+                      Try Vidzee / ScreenScape Backup
+                    </Button>
+                  )}
+                </div>
+              ) : embedUrl ? (
+                /* Stream Iframe */
+                <iframe
+                  ref={iframeRef}
+                  key={`${embedUrl}-${reloadKey}`}
+                  src={embedUrl}
+                  title={`Watch ${title} - ${activeLangOption.shortLabel} Stream`}
+                  width="100%"
+                  height="100%"
+                  frameBorder="0"
+                  allowFullScreen
+                  referrerPolicy="origin"
+                  allow="autoplay *; fullscreen *; picture-in-picture *; encrypted-media *; accelerometer *; gyroscope *; clipboard-write *"
+                  onLoad={() => {
+                    iframeLoadedRef.current = true;
+                    setIsLoadingIframe(false);
+                    setShowSlowStreamHint(false);
+                    dispatchAudioPreference();
+                  }}
+                  className="absolute inset-0 w-full h-full border-0 block"
+                />
+              ) : null}
             </>
           )}
         </div>
@@ -767,7 +875,11 @@ export function ScreenScapePlayer({
               Audio Lock Active ({activeLangOption.shortLabel}):
             </span>
             <span className="text-foreground-muted ml-1.5">
-              {effectiveServer === HDPLAY4U_PLAYER_BASE_URL ? (
+              {effectiveServer === ANIMESALT_PLAYER_BASE_URL ? (
+                <>
+                  Streaming via <strong className="text-foreground">AnimeSalt Hindi Dub</strong> — playing the dedicated <strong className="text-foreground">{activeLangOption.shortLabel}</strong> dubbed source directly.{animeSaltMirrorUrl ? <> Having trouble? <button type="button" onClick={() => setUseAnimeSaltMirror((v) => !v)} className="underline text-brand-400 hover:text-brand-300 font-semibold ml-1">{useAnimeSaltMirror ? "Switch back to AbyssPlayer" : "Try Mirror Server"}</button></> : null}
+                </>
+              ) : effectiveServer === HDPLAY4U_PLAYER_BASE_URL ? (
                 <>
                   Streaming via <strong className="text-foreground">HDHub / HDPlay4u HLS</strong> — automatically forcing <strong className="text-foreground">{activeLangOption.shortLabel}</strong> track when available on stream. Switch to <strong className="text-foreground">ScreenScape</strong> or <strong className="text-foreground">Vidzee</strong> anytime from the player bar.
                 </>
@@ -798,7 +910,7 @@ export function ScreenScapePlayer({
           <div className="flex items-center gap-1.5">
             <Server className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0" />
             <span className="text-xs font-semibold text-foreground mr-0.5">Server:</span>
-            {PLAYER_SERVERS.filter((s) => s.id !== "hdplay4u" || Boolean(imdbId)).map((server) => {
+            {visibleServers.map((server) => {
               const isActive = effectiveServer === server.url;
               return (
                 <button

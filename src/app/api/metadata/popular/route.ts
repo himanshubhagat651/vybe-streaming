@@ -21,6 +21,16 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    if (source === "animesalt" && provider.getAnimeSaltCatalog) {
+      const kind = (tag === "anime" || tag === "cartoon" ? tag : "all") as "all" | "anime" | "cartoon";
+      const result = provider.getAnimeSaltCatalog(type, page, 24, kind);
+      return NextResponse.json(result, {
+        headers: {
+          "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=86400",
+        },
+      });
+    }
+
     const result = await provider.getPopular(type === "all" ? "movie" : type, page);
     return NextResponse.json(result, {
       headers: {

@@ -60,8 +60,10 @@ export const FALLBACK_PLAYER_BASE_URL =
 export const VIDLINK_PLAYER_BASE_URL = "https://vidlink.pro";
 export const VIDZEE_PLAYER_BASE_URL = "https://player.vidzee.wtf/embed";
 export const HDPLAY4U_PLAYER_BASE_URL = "https://hdplay4u.net";
+export const ANIMESALT_PLAYER_BASE_URL = "https://animesalt.cx";
 
 export const PLAYER_SERVERS = [
+  { id: "animesalt", name: "AnimeSalt Hindi", url: ANIMESALT_PLAYER_BASE_URL },
   { id: "hdplay4u", name: "HDHub / HDPlay4u", url: HDPLAY4U_PLAYER_BASE_URL },
   { id: "core", name: "ScreenScape Core", url: DEFAULT_PLAYER_BASE_URL },
   { id: "vidzee", name: "Vidzee Multi-Server", url: VIDZEE_PLAYER_BASE_URL },

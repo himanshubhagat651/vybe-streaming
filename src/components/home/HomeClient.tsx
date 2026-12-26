@@ -29,6 +29,7 @@ export interface HomeInitialData {
   hdplay4uSeries: MediaItem[];
   hdplay4uOtt: MediaItem[];
   hdplay4uSpecials: MediaItem[];
+  animeSaltHindi: MediaItem[];
   initialRegionalItems: MediaItem[];
   genres: Genre[];
 }
@@ -52,6 +53,7 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
   const hdplay4uSeries = initialData.hdplay4uSeries || [];
   const hdplay4uOtt = initialData.hdplay4uOtt || [];
   const hdplay4uSpecials = initialData.hdplay4uSpecials || [];
+  const animeSaltHindi = initialData.animeSaltHindi || [];
   const [trendingAll, setTrendingAll] = useState<MediaItem[]>(initialData.trendingAll);
   const [activeGenre, setActiveGenre] = useState("all");
   const [activeGenreItems, setActiveGenreItems] = useState<MediaItem[]>([]);
@@ -566,6 +568,19 @@ export function HomeClient({ initialData }: { initialData: HomeInitialData }) {
             title="Documentaries, Animation, Kids & Specials"
             items={hdplay4uSpecials}
             viewAllHref="/browse?sort=hdplay4u&tag=specials"
+            onOpenInfo={(item) => setSelectedMedia(item)}
+          />
+        </ScrollReveal>
+      )}
+
+      {/* AnimeSalt Verified Hindi-Dubbed Anime Row */}
+      {animeSaltHindi.length > 0 && (
+        <ScrollReveal>
+          <MediaRow
+            title="🇮🇳 Hindi Dubbed Anime (AnimeSalt)"
+            subtitle="Verified Hindi-dubbed anime series & films ready for instant playback"
+            items={animeSaltHindi}
+            viewAllHref="/anime"
             onOpenInfo={(item) => setSelectedMedia(item)}
           />
         </ScrollReveal>

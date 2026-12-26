@@ -255,6 +255,8 @@ export function WatchClient({
             tmdbId={actualTmdbId}
             imdbId={media.imdbId}
             preferHdPlay4u={Boolean(media.inHdPlay4u && media.imdbId)}
+            preferAnimeSalt={Boolean(media.inAnimeSalt)}
+            animesaltSlug={media.animesaltSlug}
             type={mediaType}
             season={activeSeason}
             episode={activeEpisode}

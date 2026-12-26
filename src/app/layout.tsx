@@ -52,6 +52,11 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://image.tmdb.org" />
         <link rel="preconnect" href="https://hdplay4u.net" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://hdplay4u.net" />
+        <link rel="preconnect" href="https://animesalt.cx" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://animesalt.cx" />
+        <link rel="preconnect" href="https://player.abyssplayer.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://player.abyssplayer.com" />
+        <link rel="dns-prefetch" href="https://ravok.buzz" />
         <link rel="preconnect" href="https://web.screenscape.fun" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://web.screenscape.fun" />
         <link rel="preconnect" href="https://player.vidzee.wtf" crossOrigin="anonymous" />
